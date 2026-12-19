@@ -1,0 +1,40 @@
+# Lee el nivel del río varias veces por día. Solo guarda un cambio cuando hay un dato nuevo.
+name: Nivel del río
+
+on:
+  schedule:
+    - cron: '23 11,13,16,21 * * *'   # 8:23, 10:23, 13:23 y 18:23 en Asunción
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: nivel
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Leer el nivel en SIAGUAPY
+        id: nivel
+        run: python3 calculo/actualizar_nivel.py
+
+      - name: Guardar el dato y publicar la página
+        if: always() && steps.nivel.outputs.mensaje
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MENSAJE: ${{ steps.nivel.outputs.mensaje }}
+          AUTOR: ${{ github.repository_owner }}
+          CORREO: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          git config user.name "$AUTOR"
+          git config user.email "$CORREO"
+          git add datos/nivel.js
+          git commit -m "$MENSAJE"
+          git pull --rebase
+          git push
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

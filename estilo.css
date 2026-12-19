@@ -54,6 +54,7 @@ h2{font:600 16px/1.25 var(--num)}
 
 #presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #presets button{min-height:44px;padding:0 10px;border:0;border-radius:10px;background:var(--campo);font-weight:600}
+#presets button:last-child:nth-child(odd){grid-column:1/-1}
 #presets button:hover{background:var(--linea)}
 #pista{padding:10px 12px;border-radius:10px;background:var(--campo);font-size:14px;line-height:1.4}
 #presets [aria-pressed=true]{background:var(--tinta);color:var(--papel)}

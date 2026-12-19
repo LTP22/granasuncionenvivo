@@ -30,14 +30,14 @@
   </header>
 
   <section id="lectura" aria-live="polite">
-    <p id="cuando">Hoy, 19 de diciembre, el río está en</p>
-    <p id="nivel">8,07 m</p>
+    <p id="cuando">El río está en</p>
+    <p id="nivel">&nbsp;</p>
     <p id="estado"></p>
   </section>
 
   <div id="presets" role="group" aria-label="Niveles de referencia">
-    <button type="button" data-n="8.07">Hoy</button>
-    <button type="button" data-n="8.75">Previsto 24/12</button>
+    <button type="button" id="pHoy">Hoy</button>
+    <button type="button" id="pPrev">Previsto</button>
     <button type="button" data-n="9.01">Récord 1983</button>
     <button type="button" id="play">Ver día a día</button>
   </div>
@@ -54,13 +54,13 @@
       <li><i class="rio"></i>Río y lagunas de siempre</li>
       <li><i class="hoy"></i>Inundado, visto por satélite</li>
       <li><i class="est"></i>Inundado, estimado</li>
-      <li id="claveMas"><i class="mas"></i>Lo que se sumaría a hoy</li>
+      <li id="claveMas"><i class="mas"></i>Lo que se sumaría al nivel actual</li>
     </ul>
 
     <section>
       <h2>El río desde noviembre</h2>
       <p class="nota">Tocá un día para ver el mapa con ese nivel.</p>
-      <svg id="serie" role="img" aria-label="Nivel del río en Asunción del 1 de noviembre al 19 de diciembre de 2026: bajó a 1,71 metros el 17 de noviembre y subió hasta 8,07. Se prevén 8,75 metros para el 24 de diciembre."></svg>
+      <svg id="serie" role="img"></svg>
     </section>
 
     <section>
@@ -84,6 +84,7 @@
     <section id="metodo">
       <details>
         <summary>Cómo se calcula hasta dónde llega el agua</summary>
+        <p>El nivel del río se actualiza solo con el dato diario de SIAGUAPY. La zona inundada se calcula con ese nivel, no con una foto del día: la última pasada del satélite que se usó es del 19 de diciembre. Cuando el río baja, en los bajos el agua suele tardar más en irse.</p>
         <p>Hasta 8,07 m, la regla sigue agua que se vio de verdad. Se usaron cuatro pasadas de radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos imágenes ópticas Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.</p>
         <p>Entre las casas el satélite no ve el agua, así que ahí se estima con la altura del terreno. Ese ajuste se controló con los barrios que ya reportaron agua y con los refugios ocupados, que tienen que quedar secos.</p>
         <p>Por encima de 8,07 m todo es estimación: si el río sube 10 cm, se supone que el agua sube 10 cm en toda la zona.</p>
@@ -93,10 +94,10 @@
       </details>
       <details>
         <summary>Qué tan confiable es</summary>
-        <p>Para probar el método se lo calibró solo con el río a 5,32 m y se le pidió predecir la inundación de hoy. Detectó cerca de dos tercios de lo que se inundó, y algo más de la mitad de lo que marcó estaba de verdad inundado. Saltos más cortos, como de hoy a 8,75 m, deberían salir mejor, pero no hay con qué comprobarlo todavía.</p>
+        <p>Para probar el método se lo calibró solo con el río a 5,32 m y se le pidió predecir la inundación del 19 de diciembre, con 8,07 m. Detectó cerca de dos tercios de lo que se inundó, y algo más de la mitad de lo que marcó estaba de verdad inundado. Saltos más cortos, como de 8,07 a 8,75 m, deberían salir mejor, pero no hay con qué comprobarlo todavía.</p>
         <p>El error de altura ronda 1 m. Sirve para comparar barrios y niveles, no para decidir sobre una casa.</p>
         <p>No tiene en cuenta la lluvia, los desagües que rebalsan, las bombas ni las defensas. Tampoco la corriente del río.</p>
-        <p>Los hogares alcanzados no son familias evacuadas. Con el nivel de hoy el cálculo da menos que las 11.056 familias en refugios que informa el portal municipal.</p>
+        <p>Los hogares alcanzados no son familias evacuadas. Para el 19 de diciembre, con 8,07 m, el cálculo da menos que las 11.056 familias en refugios que informaba el portal municipal.</p>
         <p><strong>No es un mapa oficial.</strong> Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.</p>
       </details>
       <details>
@@ -114,22 +115,23 @@
       </details>
     </section>
     <p id="emer"><b>Emergencias</b> 911 Policía · 132 Bomberos · 141 SEME</p>
-    <p class="nota">Datos del 19 de diciembre de 2026. No se actualiza solo.</p>
+    <p class="nota">El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite, los reportes y los refugios son del 19 de diciembre de 2026.</p>
   </div>
 </main>
 
 <div id="regla">
   <div id="marcas" aria-hidden="true"></div>
-  <div id="tabla" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Nivel del río" aria-valuemin="4" aria-valuemax="30" aria-valuenow="8.07">
+  <div id="tabla" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Nivel del río" aria-valuemin="4" aria-valuemax="30" aria-valuenow="4">
     <svg id="escala" aria-hidden="true"></svg>
     <div id="llena"></div>
-    <div id="mano"><span id="manoN">8,07</span></div>
+    <div id="mano"><span id="manoN"></span></div>
   </div>
 </div>
 <div id="cursor" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
 <script src="datos/lugares.js"></script>
+<script src="datos/nivel.js"></script>
 <script src="mapa.js"></script>
 </body>
 </html>

@@ -9,7 +9,8 @@ La licencia MIT cubre el código. Estos datos conservan las condiciones de quien
 | Agua y fotos: `capas/` | Contiene datos modificados de Copernicus Sentinel 2026, obtenidos por [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com) | [Condiciones de Copernicus Sentinel](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice): uso libre con cita |
 | Altura del terreno, usada en `capas/niveles.png` | Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA. Todos los derechos reservados | Uso libre con cita |
 | Barrios y hogares del censo 2022: `datos/barrios.json` | [Instituto Nacional de Estadística](https://portalgeoestad.ine.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con el INE |
-| Nivel diario del río, en `datos/lugares.js` | [SIAGUAPY, MADES](https://siaguapy.mades.gov.py/) y [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con ellos |
+| Nivel diario del río, en `datos/nivel.js` | [SIAGUAPY, Ministerio del Ambiente y Desarrollo Sostenible](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) | De acceso público; su sitio [declara bienvenida la reutilización](https://siaguapy.mades.gov.py/robots.txt) |
+| Pronóstico del río, en `datos/lugares.js` | [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/), citada por La Nación | Se cita la fuente |
 | Refugios, en `datos/lugares.js` | [Portal Municipal de Emergencia](https://emergencia.asuncion.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con la Municipalidad |
 | Reportes, en `datos/lugares.js` | El medio que figura en cada uno, con su enlace | Resumidos con palabras propias |
 

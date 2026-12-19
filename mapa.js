@@ -1,9 +1,18 @@
 'use strict';
 {
 // ---------- Constantes ----------
-const HOY = 8.07, RECORD = 9.01, MIN = 4, REAL = 10, MAX = 30, ALTO = 150;   // desde REAL el nivel es improbable; ALTO es el tope de la capa de niveles
+const RECORD = 9.01, MIN = 4, REAL = 10, MAX = 30, ALTO = 150;   // desde REAL el nivel es improbable; ALTO es el tope de la capa de niveles
 const O = -57.78, E = -57.42, N = -25.06, S = -25.50;          // marco de los datos
-const DIA0 = Date.UTC(2026, 10, 1);                            // primer día de SERIE
+// NIVEL viene de datos/nivel.js, que se actualiza solo todos los días. Un día sin dato es null
+const DIA0 = Date.parse(NIVEL.desde + 'T00:00Z'), MEDIDO = NIVEL.valores, U = MEDIDO.length - 1;
+const SERIE = MEDIDO.map((v, i) => { if (v !== null) return v; const a = MEDIDO.findLastIndex((x, j) => j < i && x !== null), b = MEDIDO.findIndex((x, j) => j > i && x !== null); return MEDIDO[a] + (MEDIDO[b] - MEDIDO[a]) * (i - a) / (b - a) });
+const ULTIMO = SERIE[U], HOY = Math.max(MIN, ULTIMO);          // la regla y el mapa empiezan en MIN
+const diaDe = iso => Math.round((Date.parse(iso + 'T00:00Z') - DIA0) / 864e5);
+const dm = i => { const d = new Date(DIA0 + i * 864e5); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}` };
+const ATRASO = diaDe(new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Asuncion', year: 'numeric', month: '2-digit', day: '2-digit'}).format()) - U;   // días desde el último dato
+const CUANDO = ATRASO <= 0 ? 'hoy' : ATRASO === 1 ? 'ayer' : `el ${dm(U)}`, DEL = CUANDO.startsWith('el') ? 'd' + CUANDO : 'de ' + CUANDO;
+const PREV = diaDe(PRONOSTICO.fecha) > U && ATRASO + U <= diaDe(PRONOSTICO.fecha) ? {...PRONOSTICO, i: diaDe(PRONOSTICO.fecha)} : null;   // un pronóstico vencido no se muestra
+const FOTO = diaDe('2026-12-19');                              // día de la última pasada del satélite
 const $ = id => document.getElementById(id);
 const raiz = document.documentElement;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -190,23 +199,24 @@ const enCurva = (a, l, paso) => { const x = (l - MIN) / paso, i = Math.min(a.len
 // Valor de una tabla del resumen a cualquier nivel: cada 5 cm hasta 10 m, cada metro desde ahí
 const valor = (k, l) => l <= REAL ? enCurva(resumen[k], l, resumen.paso) : enCurva(resumen.alto[k], l - REAL + MIN, 1);
 const enBarrio = (b, l) => l <= REAL || !b.f ? enCurva(b.c, Math.min(l, REAL), .1) : enCurva(b.f, l - REAL + MIN, 1);
-const estado = l => l > REAL ? 'Este nivel es improbable. El récord es de 9,01 m, en 1983.' : l > 9.01 ? 'Más que el récord de 1983, que fue de 9,01 m.' : l >= 9.005 ? 'El máximo registrado, el 29 de mayo de 1983.' : l === 8.75 ? 'Pronóstico del 17/12. El margen va de 8,39 a 9,12 m.' : l >= 8 ? 'Nivel de desastre: 8 m o más.' : l >= 5.5 ? 'Nivel crítico: desde 5,50 m.' : l >= 4.5 ? 'Nivel de alerta: desde 4,50 m.' : 'Por debajo del nivel de alerta.';
+const estado = l => l > REAL && l !== ULTIMO ? 'Este nivel es improbable. El récord es de 9,01 m, en 1983.' : l > 9.01 ? 'Más que el récord de 1983, que fue de 9,01 m.' : l >= 9.005 ? 'El máximo registrado, el 29 de mayo de 1983.' : PREV && l === PREV.nivel && l !== ULTIMO ? `Pronóstico del ${PREV.emitido}. El margen va de ${f2(PREV.min)} a ${f2(PREV.max)} m.` : l >= 8 ? 'Nivel de desastre: 8 m o más.' : l >= 5.5 ? 'Nivel crítico: desde 5,50 m.' : l >= 4.5 ? 'Nivel de alerta: desde 4,50 m.' : l >= MIN ? 'Por debajo del nivel de alerta.' : 'Por debajo del nivel de alerta. El mapa muestra 4 m, su mínimo.';
 let pedido = 0;
 function poner(l, d = null) {
-  l = Math.min(MAX, Math.max(MIN, l)); nivel = l > REAL ? Math.round(l * 10) / 10 : Math.round(l * 100) / 100; dia = d;
+  l = Math.min(MAX, Math.max(MIN, l)); nivel = l === HOY ? l : l > REAL ? Math.round(l * 10) / 10 : Math.round(l * 100) / 100; dia = d;
   map.triggerRepaint();
   if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; leer() });
 }
 const metros = l => l > REAL ? l.toFixed(1).replace('.', ',') : f2(l);
+const leido = () => nivel === HOY && dia === null ? ULTIMO : dia !== null && SERIE[dia] < MIN ? SERIE[dia] : nivel;   // lo que midió el río, aunque el mapa no baje de MIN
 function leer() {
-  const t = metros(nivel), sube = nivel > HOY + .004;
-  document.body.classList.toggle('sube', sube); document.body.classList.toggle('improbable', nivel > REAL);
+  const real = leido(), t = metros(real), sube = nivel > HOY + .004;
+  document.body.classList.toggle('sube', sube); document.body.classList.toggle('improbable', nivel > REAL && nivel !== HOY);
   $('nivel').textContent = t + ' m'; $('manoN').textContent = t;
-  $('cuando').textContent = nivel === HOY ? 'Hoy, 19 de diciembre, el río está en' : dia !== null ? `El ${fecha(dia)} el río estaba en` : sube ? 'Si el río subiera a' : 'Con el río en';
-  $('estado').textContent = estado(nivel);
+  $('cuando').textContent = dia !== null ? MEDIDO[dia] === null ? `El ${fecha(dia)}, sin dato, serían unos` : `El ${fecha(dia)} el río estaba en` : nivel === HOY ? ATRASO <= 0 ? `Hoy, ${fecha(U)}, el río está en` : ATRASO === 1 ? `Ayer, ${fecha(U)}, el río estaba en` : `Último dato, ${fecha(U)}: el río estaba en` : sube ? 'Si el río subiera a' : 'Con el río en';
+  $('estado').textContent = estado(real);
   const alto = alturaDe(nivel) * 100;
   $('llena').style.height = alto + '%'; $('mano').style.bottom = alto + '%';
-  $('tabla').setAttribute('aria-valuenow', nivel); $('tabla').setAttribute('aria-valuetext', `${t} metros. ${estado(nivel)}`);
+  $('tabla').setAttribute('aria-valuenow', nivel); $('tabla').setAttribute('aria-valuetext', `${t} metros. ${estado(real)}`);
   document.querySelectorAll('#presets [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === nivel));
   $('claveMas').style.opacity = sube ? 1 : .45;
   const alturaPx = $('tabla').clientHeight;
@@ -217,7 +227,7 @@ function leer() {
     const v = valor(k, nivel), h = valor(k, HOY), dif = v - h;
     $('f' + id).textContent = dec ? miles(Math.round(v)) : '~' + corto(Math.round(v));
     const r = dec ? miles(Math.round(Math.abs(dif))) : corto(Math.round(Math.abs(dif)));
-    $('d' + id).textContent = nivel === HOY || r === '0' ? '' : `${dif > 0 ? '+' : '−'}${r} que hoy`;
+    $('d' + id).textContent = nivel === HOY || r === '0' ? '' : `${dif > 0 ? '+' : '−'}${r} que ${CUANDO}`;
   }
   ranking();
 }
@@ -226,7 +236,7 @@ function ranking() {
   if (!barrios.length) return;
   const q = barrios.map(b => [enBarrio(b, nivel), b]).filter(x => x[0] >= 5).sort((a, b) => b[0] - a[0]).slice(0, 8), m = Math.max(1, q[0]?.[0] ?? 1);
   const k = q.map(x => x[1].id + ':' + redondo(Math.round(x[0]))).join(); if (k === claveTop) return; claveTop = k;
-  $('top').innerHTML = q.map(([v, b]) => { const h = Math.min(v, enCurva(b.c, HOY, .1)); return `<li><button type="button" data-b="${b.id}"><b>${esc(b.n)} <small>${esc(b.d)}</small></b><span>${miles(redondo(Math.round(v)))}</span><i><u style="width:${h / m * 100}%"></u><s style="width:${(v - h) / m * 100}%"></s></i></button></li>` }).join('') || '<li class="nota">Con este nivel el agua casi no llega a barrios.</li>';
+  $('top').innerHTML = q.map(([v, b]) => { const h = Math.min(v, enBarrio(b, HOY)); return `<li><button type="button" data-b="${b.id}"><b>${esc(b.n)} <small>${esc(b.d)}</small></b><span>${miles(redondo(Math.round(v)))}</span><i><u style="width:${h / m * 100}%"></u><s style="width:${(v - h) / m * 100}%"></s></i></button></li>` }).join('') || '<li class="nota">Con este nivel el agua casi no llega a barrios.</li>';
 }
 $('top').onclick = e => { const b = e.target.closest('[data-b]'); if (b) irBarrio(barrios.find(x => x.id === +b.dataset.b)) };
 
@@ -246,9 +256,10 @@ function dibujarRegla() {
   for (let l = REAL; l < MAX; l += 5) s += linea(l) + `<text class="zona" x="${w / 2}" y="${y(l) - 7}" text-anchor="middle">${l}</text>`;
   for (let l = REAL; l < MAX; l++) s += `<rect x="${w - 9}" y="${y(l) - .5}" width="9" height="1.5"/>`;
   $('escala').setAttribute('viewBox', `0 0 ${w} ${h}`); $('escala').innerHTML = s;
-  $('marcas').innerHTML = [[20, 'Improbable'], [9.01, 'Récord 1983'], [8.75, 'Previsto'], [8.07, 'Hoy'], [5.5, 'Crítico'], [4.5, 'Alerta']].filter(([l]) => h > 560 || l !== 8.75).map(([l, t]) => `<span data-l="${l}" style="top:${y(l)}px"${l > REAL ? ' class="zona"' : ''}>${t}</span>`).join(''); leer();
+  const puestas = [];                                          // por orden de importancia: la que no entra, no se pone
+  $('marcas').innerHTML = [[HOY, ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1)], [RECORD, 'Récord 1983'], ...(PREV ? [[PREV.nivel, 'Previsto']] : []), [5.5, 'Crítico'], [4.5, 'Alerta'], [20, 'Improbable']].filter(([l]) => puestas.every(p => Math.abs(p - y(l)) > 17) && puestas.push(y(l))).map(([l, t]) => `<span data-l="${l}" style="top:${y(l)}px"${l > REAL ? ' class="zona"' : ''}>${t}</span>`).join(''); leer();
 }
-const desdeY = e => { const r = tabla.getBoundingClientRect(); let l = nivelDe(Math.min(1, Math.max(0, (r.bottom - e.clientY) / r.height))); for (const i of [HOY, 8.75, RECORD]) if (Math.abs(l - i) < .045) l = i; return l };
+const desdeY = e => { const r = tabla.getBoundingClientRect(); let l = nivelDe(Math.min(1, Math.max(0, (r.bottom - e.clientY) / r.height))); for (const i of [HOY, PREV?.nivel ?? HOY, RECORD]) if (Math.abs(l - i) < .045) l = i; return l };
 const pasoEn = d => d > 0 ? nivel >= REAL ? 10 : 1 : nivel > REAL ? 10 : 1;   // 5 cm abajo de 10 m, medio metro arriba
 let arrastra = false;
 tabla.addEventListener('pointerdown', e => { arrastra = true; tabla.setPointerCapture(e.pointerId); frenar(); poner(desdeY(e)) });
@@ -270,10 +281,12 @@ function deslizar(a, ms = 650) {
   const paso = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); poner(k === 1 ? a : de + (a - de) * e); cuadro = k < 1 ? requestAnimationFrame(paso) : 0 };
   cuadro = requestAnimationFrame(paso);
 }
+$('pHoy').dataset.n = HOY; if (ATRASO > 0) $('pHoy').textContent = 'Último dato';
+if (PREV) { $('pPrev').dataset.n = PREV.nivel; $('pPrev').textContent = 'Previsto ' + dm(PREV.i) } else $('pPrev').remove();
 document.querySelectorAll('#presets [data-n]').forEach(b => b.onclick = () => deslizar(+b.dataset.n));
 $('play').onclick = () => {
   if (cuadro) return frenar();
-  const i0 = SERIE.findLastIndex(v => v < MIN) + 1, t0 = performance.now(), ms = quieto ? 900 : 520;
+  const i0 = Math.max(0, SERIE.findIndex(v => v >= MIN)), t0 = performance.now(), ms = quieto ? 900 : Math.max(120, Math.min(520, 15000 / (U - i0 || 1)));
   const paso = t => {
     const x = (t - t0) / ms, i = Math.min(SERIE.length - 1, i0 + Math.floor(x)), j = Math.min(SERIE.length - 1, i + 1), k = quieto ? 0 : x - Math.floor(x);
     const fin = i === SERIE.length - 1; poner(fin ? HOY : SERIE[i] + (SERIE[j] - SERIE[i]) * k, fin ? null : i);
@@ -285,31 +298,37 @@ $('play').onclick = () => {
 // ---------- Gráfico del río ----------
 const G = {i: 4, d: 8, a: 16, b: 22};                          // márgenes
 let sx, sy;
+const largo = () => PREV ? PREV.i + .5 : U + Math.max(1, U * .03);   // días que entran a lo ancho
 function dibujarSerie() {
-  const w = $('serie').clientWidth, h = $('serie').clientHeight, n = SERIE.length + 5; if (!w) return;
+  const w = $('serie').clientWidth, h = $('serie').clientHeight, n = largo(); if (!w) return;
   sx = i => G.i + i / n * (w - G.i - G.d); sy = v => h - G.b - v / 10 * (h - G.a - G.b);
-  const u = SERIE.length - 1, pts = SERIE.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+  const u = U, pts = SERIE.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+  const pico = SERIE.indexOf(Math.max(...SERIE)), pozo = SERIE.indexOf(Math.min(...SERIE.slice(0, pico + 1))), baja = SERIE[pico] - ULTIMO > .3;
+  const fin = PREV ? PREV.i : u, mesCorto = i => { const d = new Date(DIA0 + i * 864e5); return `${d.getUTCDate()} ${MES[d.getUTCMonth()].slice(0, 3)}` };
+  let ejes = '', ult = -99;
+  for (let i = 0; i <= u; i++) if (new Date(DIA0 + i * 864e5).getUTCDate() === 1 && sx(i) - ult > 48 && w - sx(i) > 78) { ejes += `<text x="${sx(i)}" y="${h - 4}" text-anchor="${i ? 'middle' : 'start'}">${mesCorto(i)}</text>`; ult = sx(i) }
+  $('serie').setAttribute('aria-label', `Nivel del río en Asunción del ${fecha(0)} al ${fecha(u)}: bajó a ${f2(SERIE[pozo])} metros el ${fecha(pozo)} y subió hasta ${f2(SERIE[pico])} el ${fecha(pico)}. El último dato es ${f2(ULTIMO)}.${PREV ? ` Se prevén ${f2(PREV.nivel)} metros para el ${fecha(PREV.i)}.` : ''}`);
   $('serie').innerHTML = `<polygon points="${sx(0)},${sy(0)} ${pts} ${sx(u)},${sy(0)}" fill="var(--crec)" opacity=".2"/>
     <line x1="${sx(0)}" x2="${w - G.d}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--linea)"/>
-    <line x1="${sx(u + 5)}" x2="${sx(u + 5)}" y1="${sy(8.39)}" y2="${sy(9.12)}" stroke="var(--mas)" stroke-width="7" opacity=".3" stroke-linecap="round"/>
+    ${PREV ? `<line x1="${sx(PREV.i)}" x2="${sx(PREV.i)}" y1="${sy(PREV.min)}" y2="${sy(PREV.max)}" stroke="var(--mas)" stroke-width="7" opacity=".3" stroke-linecap="round"/>` : ''}
     <polyline points="${pts}" fill="none" stroke="var(--crec)" stroke-width="2.5" stroke-linejoin="round"/>
-    <line x1="${sx(u)}" y1="${sy(HOY)}" x2="${sx(u + 5)}" y2="${sy(8.75)}" stroke="var(--mas)" stroke-width="2" stroke-dasharray="4 3"/>
-    <circle cx="${sx(u + 5)}" cy="${sy(8.75)}" r="4" fill="var(--mas)"/>
-    <text x="${sx(0)}" y="${h - 4}">1 nov</text><text x="${sx(30)}" y="${h - 4}" text-anchor="middle">1 dic</text><text x="${w - 2}" y="${h - 4}" text-anchor="end">24 dic</text>
-    <text x="${sx(16)}" y="${sy(1.71) - 10}" text-anchor="middle">1,71 m</text><text class="f" x="${sx(u) - 10}" y="${sy(HOY) - 9}" text-anchor="end">hoy 8,07 m</text>
+    ${PREV ? `<line x1="${sx(u)}" y1="${sy(ULTIMO)}" x2="${sx(PREV.i)}" y2="${sy(PREV.nivel)}" stroke="var(--mas)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${sx(PREV.i)}" cy="${sy(PREV.nivel)}" r="4" fill="var(--mas)"/>` : ''}
+    ${ejes}<text x="${w - 2}" y="${h - 4}" text-anchor="end">${mesCorto(fin)}</text>
+    <text x="${sx(pozo)}" y="${sy(SERIE[pozo]) - 10}" text-anchor="middle">${f2(SERIE[pozo])} m</text>${baja ? `<text x="${sx(pico)}" y="${sy(SERIE[pico]) - 9}" text-anchor="middle">${f2(SERIE[pico])} m</text>` : ''}
+    <text class="f" x="${sx(u) - (baja ? 0 : 10)}" y="${sy(ULTIMO) + (baja ? 20 : -9)}" text-anchor="end">${CUANDO} ${f2(ULTIMO)} m</text>
     <g id="cruz"><line id="cruzL" x1="${sx(0)}" x2="${w - G.d}" stroke="var(--tinta)" stroke-width="1.5" stroke-dasharray="2 3"/><circle id="cruzP" r="5" fill="var(--papel)" stroke="var(--tinta)" stroke-width="2.5"/></g>`;
   lineaSerie();
 }
 function lineaSerie() {
   if (!sx || !$('cruzL')) return;
-  const y = sy(Math.min(nivel, REAL)); $('cruzL').style.display = nivel > REAL ? 'none' : ''; $('cruzL').setAttribute('y1', y); $('cruzL').setAttribute('y2', y);
-  const i = nivel === HOY ? SERIE.length - 1 : dia; $('cruzP').style.display = i === null ? 'none' : '';
+  const y = sy(Math.min(leido(), REAL)); $('cruzL').style.display = nivel > REAL ? 'none' : ''; $('cruzL').setAttribute('y1', y); $('cruzL').setAttribute('y2', y);
+  const i = dia ?? (nivel === HOY ? U : null); $('cruzP').style.display = i === null ? 'none' : '';
   if (i !== null) { $('cruzP').setAttribute('cx', sx(i)); $('cruzP').setAttribute('cy', sy(SERIE[i])) }
 }
 new ResizeObserver(dibujarSerie).observe($('serie'));
 {
   let baja = false;
-  const ir = e => { const r = $('serie').getBoundingClientRect(), n = SERIE.length + 5, i = Math.round((e.clientX - r.left - G.i) / (r.width - G.i - G.d) * n); frenar(); if (i >= SERIE.length + 2) poner(8.75); else { const j = Math.min(SERIE.length - 1, Math.max(0, i)); poner(SERIE[j], j) } };
+  const ir = e => { const r = $('serie').getBoundingClientRect(), i = Math.round((e.clientX - r.left - G.i) / (r.width - G.i - G.d) * largo()); frenar(); if (PREV && i > (U + PREV.i) / 2) poner(PREV.nivel); else { const j = Math.min(U, Math.max(0, i)); poner(j === U ? HOY : SERIE[j], j === U ? null : j) } };
   $('serie').addEventListener('pointerdown', e => { baja = true; ir(e) });
   $('serie').addEventListener('pointermove', e => { if (baja) ir(e) });
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('serie').addEventListener(t, () => { baja = false });
@@ -334,7 +353,7 @@ function fichaBarrio(b) {
   const [a, m] = [b.n5, b.n50], hoy = redondo(Math.round(enBarrio(b, HOY))), botones = [...new Set([a, m])].filter(l => l >= MIN && l <= MAX).map(l => `<button type="button" data-ir="${l}">Ver ${corta(l)} m</button>`).join('');
   const p = a > MAX ? `<p>Para que el agua llegue a las primeras casas, el río tendría que subir a unos <b>${corta(a)} m</b>, ${Math.round(a - RECORD)} más que el récord de 1983. Es improbable.</p>`
     : `<p>El agua llega a las primeras casas con el río a unos <b>${corta(a)} m</b>${corta(m) === corta(a) ? ' y casi al mismo tiempo a la mitad del barrio' : ` y a la mitad con <b>${corta(m)} m</b>`}.${a > REAL ? ' Es improbable.' : ''}</p>`;
-  return `${p}${botones ? `<div class="fila">${botones}</div>` : ''}<p class="nota">${hoy >= 5 ? `Hoy, unos ${miles(hoy)} de sus ${miles(b.h)} hogares.` : `Tiene ${miles(b.h)} hogares.`} Es una estimación, con un error de 1 m. No cuenta los raudales.</p>`;
+  return `${p}${botones ? `<div class="fila">${botones}</div>` : ''}<p class="nota">${hoy >= 5 ? `Con el nivel ${DEL}, unos ${miles(hoy)} de sus ${miles(b.h)} hogares.` : `Tiene ${miles(b.h)} hogares.`} Es una estimación, con un error de 1 m. No cuenta los raudales.</p>`;
 }
 
 // ---------- Globos ----------
@@ -354,8 +373,8 @@ function contar(lo, la) {
   const p = enPunto(lo, la); if (!p) return;
   const b = barrioEn(lo, la), l = p.n, t = l > REAL ? Math.round(l) : f2(Math.round(l * 10) / 10).slice(0, -1); let h;
   if (l < 1.9) h = '<p>Acá siempre hay agua: es parte del río, un arroyo o una laguna.</p>';
-  else if (l <= HOY) h = p.visto > 200 ? `<p>Hoy está bajo agua, según el satélite. Se habría inundado con el río cerca de los <b>${t} m</b>.</p>` : p.visto > 60 ? '<p>Las autoridades lo reportan inundado, aunque el satélite no lo ve entre las casas.</p>' : `<p>Es probable que hoy tenga agua: por la altura del terreno, se inunda con el río cerca de los <b>${t} m</b>. El satélite no puede confirmarlo.</p>`;
-  else if (l <= REAL) h = `<p>El agua llegaría acá con el río cerca de los <b>${t} m</b>, ${f2(l - HOY).slice(0, -1)} m más que hoy. El error ronda 1 m.</p><button type="button" data-ir="${Math.min(REAL, Math.ceil(l * 20) / 20 + .05).toFixed(2)}">Subir el río hasta acá</button>`;
+  else if (l <= HOY) h = p.visto > 200 ? `<p>${U === FOTO && ATRASO <= 0 ? 'Hoy está bajo agua, según el satélite' : `El satélite lo vio bajo agua el 19/12, y ${CUANDO} el río ${ATRASO > 0 ? 'estaba' : 'está'} en ${f2(ULTIMO)} m`}. Se habría inundado con el río cerca de los <b>${t} m</b>.</p>` : p.visto > 60 ? '<p>Las autoridades lo reportaron inundado en diciembre, aunque el satélite no lo ve entre las casas.</p>' : `<p>Es probable que tenga agua con el nivel ${DEL}: por la altura del terreno, se inunda con el río cerca de los <b>${t} m</b>. El satélite no puede confirmarlo.</p>`;
+  else if (l <= REAL) h = `<p>${p.visto > 200 ? 'El satélite lo vio bajo agua el 19/12. ' : ''}El agua llegaría acá con el río cerca de los <b>${t} m</b>, ${f2(l - HOY).slice(0, -1)} m más que ${CUANDO}. El error ronda 1 m.</p><button type="button" data-ir="${Math.min(REAL, Math.ceil(l * 20) / 20 + .05).toFixed(2)}">Subir el río hasta acá</button>`;
   else h = `<p>Para que el agua llegue acá, el río tendría que subir a unos <b>${t} m</b>: ${Math.round(l - RECORD)} m más que el récord de 1983. Es improbable.</p>${l + .5 <= MAX ? `<button type="button" data-ir="${Math.ceil(l * 2) / 2 + .5}">Subir el río hasta acá</button>` : ''}`;
   const v = b ? redondo(Math.round(enBarrio(b, nivel))) : 0;
   if (b) map.setFilter('barrioSel', ['==', ['id'], b.id]);

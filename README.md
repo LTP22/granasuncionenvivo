@@ -15,7 +15,7 @@ Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, en 
 - Buscar una calle o tocar cualquier punto y ver con qué nivel se inundaría.
 - Ver la crecida día por día desde noviembre, los reportes con su fuente, los refugios, las fotos satelitales y los edificios en 3D.
 
-Los datos son del 19 de diciembre de 2026 y no se actualizan solos.
+El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite, los reportes y los refugios son del 19 de diciembre de 2026.
 
 ## Cómo abrirlo
 
@@ -49,10 +49,20 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `capas/foto-*.jpg` | Fotos de Sentinel-2 del 13 de noviembre y el 13 de diciembre |
 | `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
 | `datos/niveles.json` | Totales por nivel |
-| `datos/lugares.js` | Reportes con su fuente, refugios y nivel diario del río |
+| `datos/nivel.js` | Nivel diario del río. Se escribe solo |
+| `datos/lugares.js` | Reportes con su fuente, refugios y último pronóstico |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
-| `calculo/` | Programas que producen los niveles |
+| `calculo/` | Programas que calculan hasta dónde llega el agua |
+| `.github/workflows/nivel.yml` | Tarea que actualiza el nivel del río |
+
+## Cómo se actualiza el nivel
+
+Una tarea de GitHub Actions lee la serie de [SIAGUAPY](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) cuatro veces por día, a partir de las 8:23 de Asunción. Si hay un dato nuevo y es creíble, lo guarda en `datos/nivel.js` y publica la página. Si SIAGUAPY no responde o manda un valor raro, queda el dato anterior y la página muestra de qué día es. GitHub avisa por correo cuando pasan 2 días sin un dato nuevo.
+
+Para forzar una actualización: pestaña *Actions*, *Nivel del río*, *Run workflow*. En tu computadora: `python calculo/actualizar_nivel.py`.
+
+El pronóstico se carga a mano en `PRONOSTICO`, al final de `datos/lugares.js`, y deja de mostrarse cuando pasa su fecha.
 
 ## Rehacer el cálculo
 

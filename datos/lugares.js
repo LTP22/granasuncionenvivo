@@ -8,7 +8,7 @@ const LUGARES=[
 ['Santa Ana','Asunción',-25.3184,-57.6523,'i','Más de 1.000 familias dejaron sus casas, según los vecinos. Evacúan en botes y faltaba luz.','NPY, 17/12',U.npy],
 ['Cateura','Asunción',-25.3262,-57.6480,'i','Viviendas de gancheros inundadas: unas 200 familias, según ellas mismas. Hay refuerzos en la pileta de lixiviados del vertedero.','Última Hora, 19/12',U.uh19],
 ['Banco San Miguel','Asunción',-25.2593,-57.6118,'i','Unas 350 familias afectadas, según un vecino. Reclaman a la ANDE por el servicio eléctrico.','ABC Color, 15/12',U.abc15],
-['Sajonia, ribera','Asunción',-25.2935,-57.6672,'i','ABC publicó hoy fotos del barrio bajo agua. Si el río pasa los 9 m, el municipio prevé que entre más adentro.','ABC Color, 19/12',U.abc19],
+['Sajonia, ribera','Asunción',-25.2935,-57.6672,'i','ABC publicó el 19/12 fotos del barrio bajo agua. Si el río pasa los 9 m, el municipio prevé que entre más adentro.','ABC Color, 19/12',U.abc19],
 ['Loma San Jerónimo','Asunción',-25.2762,-57.6440,'i','Parte de la avenida Stella Maris inundada frente a las Oficinas de Gobierno; algunas familias evacuaron.','Hoy, 14/12',U.hoy14],
 ['Tacumbú','Asunción',-25.2997,-57.6559,'r','En riesgo si el río supera los 9 m, según la intendenta.','Municipalidad, 17/12',U.mun17],
 ['Remanso','Mariano Roque Alonso',-25.1868,-57.5487,'i','Comedores y pescaderías bajo agua; familias y trabajadores pasaron a zonas altas.','La Nación, 18/12',U.ln18],
@@ -79,5 +79,5 @@ Albergue El Triángulo|33|-25.29549|-57.66021
 Plaza La ANDE|18|-25.28947|-57.66709
 Capecha 1|52|-25.25412|-57.59918`;
 
-// Nivel del río en Asunción, un valor por día desde el 1/11/2026 (SIAGUAPY, MADES)
-const SERIE=[2.66,2.57,2.57,2.5,2.45,2.39,2.33,2.3,2.25,2.15,2.08,1.99,1.92,1.85,1.81,1.76,1.71,1.73,1.74,1.77,1.83,1.89,2.05,2.23,2.55,2.82,3.07,3.33,3.55,3.76,3.96,4.25,4.53,4.75,4.94,5.12,5.32,5.5,5.73,5.87,6.08,6.38,6.63,6.82,7.1,7.3,7.5,7.7,8.07];
+// Último pronóstico oficial. Deja de mostrarse cuando pasa la fecha
+const PRONOSTICO={fecha:'2026-12-24',nivel:8.75,min:8.39,max:9.12,emitido:'17/12'};
