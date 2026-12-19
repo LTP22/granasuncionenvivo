@@ -1,0 +1,83 @@
+// Reportes publicados sobre la crecida. Cada uno lleva su fuente y su fecha.
+// Estado: i = inundado o evacuado, c = puente o paso cerrado, r = en riesgo
+const U={abc19:'https://www.abc.com.py/clima/2026/12/19/rio-paraguay-supero-hoy-los-8-metros-de-altura-en-asuncion-y-llega-al-nivel-de-desastre/',hoy15:'https://www.hoy.com.py/nacionales/2026/12/15/asuncion-rio-superaria-los-8-m-a-fin-de-mes-y-suman-35500-desplazados',npy:'https://www.npy.com.py/noticias/nacionales/entre-el-agua-y-la-incertidumbre-mas-de-1-000-familias-abandonan-sus-hogares-en-el-barrio-santa-ana',uh19:'https://www.ultimahora.com/video-el-nino-golpea-a-gancheros-de-cateura-y-la-comuna-da-maxima-prioridad-a-pileta-de-lixiviados',abc15:'https://www.abc.com.py/nacionales/2026/12/15/daminificados-por-crecidas-cierran-la-costanera-de-asuncion-para-exigir-asistencia/',hoy14:'https://www.hoy.com.py/nacionales/2026/12/14/nuevas-oficinas-de-gobierno-afectadas-por-la-crecida-del-rio-paraguay',mun17:'https://www.asuncion.gov.py/dggrrd/soledad-nunez-advierte-que-si-el-rio-paraguay-supera-los-9-metros-la-inundacion-alcanzara-a-barrios-catastrados-de-asuncion',ln18:'https://www.lanacion.com.py/pais/2026/12/18/crecida-del-rio-paraguay-inunda-comedores-y-pescaderias-en-remanso-y-deja-a-familias-sin-asistencia/',ln05:'https://www.lanacion.com.py/pais/2026/12/05/mariano-roque-alonso-asiste-a-30-familias-afectadas-por-la-crecida-del-rio-paraguay/',hoy18:'https://www.hoy.com.py/nacionales/2026/12/18/piquete-cue-bajo-agua-familias-se-refugian-en-las-escuelas',lit:'https://www.ellitoral.com/internacionales/rioparaguay-asuncion-desastre-crecida-sanantonio-arroyoguasu-puentes-precipitaciones-elnino-direcciondemeteorologiaehidrologia-tormentas-rioparana_0_p9oJn1QXzu.html',nac:'https://elnacional.com.py/nacionales/nanawa-quedo-practicamente-agua-evacuaron-95-poblacion-reclaman-ayuda-urgente-n116924',abc16:'https://www.abc.com.py/nacionales/2026/12/16/crecida-del-rio-paraguay-suman-31000-las-familias-afectadas/',rc12:'https://radiocataratas.com/2026/12/12/crecida-record-del-paraguay-mas-de-4-300-familias-evacuadas-y-la-planicie-del-puente-bajo-el-agua/',avz:'https://www.tiktok.com/@radioavizor106/video/7719932766619684117'};
+const LUGARES=[
+['Bañado Sur','Asunción',-25.3112,-57.6655,'i','3.667 familias desplazadas, la mayor cantidad de la ciudad.','Municipalidad, en Hoy, 15/12',U.hoy15],
+['Bañado Norte','Asunción',-25.2395,-57.5835,'i','2.653 familias desplazadas.','Municipalidad, en Hoy, 15/12',U.hoy15],
+['Chacarita','Asunción',-25.2785,-57.6290,'i','375 familias desplazadas.','Municipalidad, en Hoy, 15/12',U.hoy15],
+['Santa Ana','Asunción',-25.3184,-57.6523,'i','Más de 1.000 familias dejaron sus casas, según los vecinos. Evacúan en botes y faltaba luz.','NPY, 17/12',U.npy],
+['Cateura','Asunción',-25.3262,-57.6480,'i','Viviendas de gancheros inundadas: unas 200 familias, según ellas mismas. Hay refuerzos en la pileta de lixiviados del vertedero.','Última Hora, 19/12',U.uh19],
+['Banco San Miguel','Asunción',-25.2593,-57.6118,'i','Unas 350 familias afectadas, según un vecino. Reclaman a la ANDE por el servicio eléctrico.','ABC Color, 15/12',U.abc15],
+['Sajonia, ribera','Asunción',-25.2935,-57.6672,'i','ABC publicó hoy fotos del barrio bajo agua. Si el río pasa los 9 m, el municipio prevé que entre más adentro.','ABC Color, 19/12',U.abc19],
+['Loma San Jerónimo','Asunción',-25.2762,-57.6440,'i','Parte de la avenida Stella Maris inundada frente a las Oficinas de Gobierno; algunas familias evacuaron.','Hoy, 14/12',U.hoy14],
+['Tacumbú','Asunción',-25.2997,-57.6559,'r','En riesgo si el río supera los 9 m, según la intendenta.','Municipalidad, 17/12',U.mun17],
+['Remanso','Mariano Roque Alonso',-25.1868,-57.5487,'i','Comedores y pescaderías bajo agua; familias y trabajadores pasaron a zonas altas.','La Nación, 18/12',U.ln18],
+['Caacupemí','Mariano Roque Alonso',-25.2241,-57.5672,'i','30 familias afectadas al inicio de la crecida.','Municipio, en La Nación, 5/12',U.ln05],
+['Piquete Cué','Limpio',-25.1130,-57.4835,'i','Unas 250 familias afectadas. De las 11 escuelas habilitadas en la ciudad, 9 funcionan como refugio.','Hoy, 18/12',U.hoy18],
+['Puente del arroyo Guasú','San Antonio',-25.40496,-57.57193,'c','Cerrado, sobre la avenida San Antonio. Desvío por Las Garzas, Río Jejuí, De los Eucaliptos y Central.','Municipio, en El Litoral, 19/12',U.lit],
+['Puente Tres Fronteras','San Antonio y Ñemby',-25.39423,-57.56361,'c','Cerrado.','Municipio, en El Litoral, 19/12',U.lit],
+['Nanawa','Presidente Hayes',-25.2763,-57.7104,'i','95 % de la población evacuada y más de 1.000 familias fuera de sus casas. Se inundó hasta el polideportivo que servía de refugio.','Intendente, en El Nacional, 18/12',U.nac],
+['Chaco’i','Presidente Hayes',-25.2475,-57.6473,'i','Inundado, según fotos del 16/12.','ABC Color, 16/12',U.abc16],
+['Planicie del puente Héroes del Chaco','Nueva Asunción',-25.2225,-57.6120,'i','El terreno bajo el puente está cubierto de agua. La nota no dice que el puente esté cerrado.','Radio Cataratas, 12/12',U.rc12],
+['Costanera Sur','Asunción',-25.3290,-57.6622,'i','Un video desde un helicóptero muestra agua a los dos lados de la Costanera Sur, cerca del Cerro Lambaré.','Radio Avizor, 16/12',U.avz]];
+
+// Refugios del Portal Municipal de Emergencia: nombre|familias|latitud|longitud
+const REF=`Cañadón Chaqueño|93|-25.24888|-57.59164
+Ex Copaco|1100|-25.24496|-57.58047
+Autocine|200|-25.27441|-57.61626
+Benito Roggio|300|-25.24904|-57.59169
+Cancha Siembra|242|-25.32479|-57.64122
+Albergue Primero de Marzo|15|-25.33701|-57.63327
+Albergue San Jerónimo|65|-25.27657|-57.64565
+RC4 - Zeballos Cué|262|-25.23971|-57.55678
+ECEME - Campo Grande|0|-25.25252|-57.54592
+RI 2 de Mayo (RI14)|1100|-25.30261|-57.66002
+Plaza 37|12|-25.31634|-57.64995
+Maracaná, detrás de la FOPE|50|-25.3139|-57.65274
+Valois Rivarola|55|-25.23382|-57.57517
+Valois Rivarola, vereda|8|-25.23337|-57.57569
+Parque Lineal|400|-25.26016|-57.60945
+CEBINFA - Urbana|45|-25.27842|-57.62293
+Refugio Charlotte|80|-25.29281|-57.65458
+Placita Cerro Guy|27|-25.3392|-57.63956
+Cancha Cerro Guy|82|-25.34134|-57.63914
+Albergue MAPA, propiedad ANDE|65|-25.29674|-57.66397
+Refugio San Isidro|170|-25.32061|-57.63718
+Centro Concepcionero|99|-25.33726|-57.63779
+Plaza Japón|165|-25.31997|-57.63169
+Plaza Expopar|144|-25.32104|-57.63145
+Casita de colores|480|-25.27163|-57.61237
+Club Pablo Rojas|380|-25.31913|-57.63633
+Club Silvio Pettirossi|193|-25.3197|-57.63669
+Calle Iglesia San Pedro y San Pablo|63|-25.32107|-57.6365
+Calle Sargento Benítez|21|-25.24982|-57.59482
+GAS Corona 1|85|-25.26037|-57.58981
+GAS Corona 2|31|-25.26054|-57.58823
+Capilla Virgen de la Merced|64|-25.33732|-57.64033
+Cervepar Aso|76|-25.33922|-57.63681
+Artigas y Perú|50|-25.27954|-57.61623
+Costado del Centro Municipal 10|70|-25.33992|-57.63956
+Cancha Areco, comunidad indígena 1|26|-25.32545|-57.63417
+Gondra|75|-25.28372|-57.62511
+Costado del Cabildo|120|-25.28062|-57.63328
+Caacupemí ASU MRA|0|-25.2266|-57.56771
+Vía Férrea y Perú|70|-25.27974|-57.61518
+Paseo Central Nuestra Señora de la Asunción|120|-25.32568|-57.63418
+Vereda UCA|110|-25.32312|-57.63666
+Plaza Sol Naciente|25|-25.3207|-57.64078
+Agapito Morel y Sargento Pereira|10|-25.23356|-57.57384
+Seccional 23|26|-25.29765|-57.66333
+Ex Fábrica de Vidrio|11|-25.29528|-57.66639
+Molinos Harineros del Paraguay|32|-25.28379|-57.66533
+Milenium|74|-25.25062|-57.59134
+Capecha 2|130|-25.25412|-57.59918
+Parque Mburicaó|400|-25.27388|-57.59393
+Refugio Caracol|21|-25.33606|-57.63383
+Calle Molinas, atrás de la UCA|30|-25.32487|-57.63683
+Santa Rosa Baja|90|-25.24964|-57.5872
+Albergue El Triángulo|33|-25.29549|-57.66021
+Plaza La ANDE|18|-25.28947|-57.66709
+Capecha 1|52|-25.25412|-57.59918`;
+
+// Nivel del río en Asunción, un valor por día desde el 1/11/2026 (SIAGUAPY, MADES)
+const SERIE=[2.66,2.57,2.57,2.5,2.45,2.39,2.33,2.3,2.25,2.15,2.08,1.99,1.92,1.85,1.81,1.76,1.71,1.73,1.74,1.77,1.83,1.89,2.05,2.23,2.55,2.82,3.07,3.33,3.55,3.76,3.96,4.25,4.53,4.75,4.94,5.12,5.32,5.5,5.73,5.87,6.08,6.38,6.63,6.82,7.1,7.3,7.5,7.7,8.07];

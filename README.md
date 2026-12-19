@@ -1,0 +1,87 @@
+# Inundaciones en Asunción
+
+Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
+
+> **No es un mapa oficial.** Es una estimación con un error de alrededor de 1 m de altura. Sirve para comparar barrios y niveles, no para decidir sobre una casa. Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.
+>
+> Emergencias: 911 Policía, 132 Bomberos, 141 SEME.
+
+## Qué se puede hacer
+
+- Mover el río entre 4 y 30 m. Pasados los 10 m, la página avisa que el nivel es improbable: el récord es de 9,01 m, en 1983.
+- Buscar un barrio y ver con qué nivel llega el agua a las primeras casas y a la mitad.
+- Buscar una calle o tocar cualquier punto y ver con qué nivel se inundaría.
+- Ver la crecida día por día desde noviembre, los reportes con su fuente, los refugios, las fotos satelitales y los edificios en 3D.
+
+Los datos son del 19 de diciembre de 2026 y no se actualizan solos.
+
+## Cómo abrirlo
+
+Es un sitio estático, sin compilación ni claves. Necesita un servidor web, porque el navegador no carga los datos si abrís el archivo con doble clic:
+
+```
+python -m http.server 8000
+```
+
+Después entrá a <http://localhost:8000>. La biblioteca del mapa y las letras se bajan de internet.
+
+## Cómo se calcula
+
+1. **Hasta 8,07 m** se usa agua observada: cuatro pasadas del radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos fotos de Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.
+2. **Entre las casas** el satélite no ve el agua, así que se estima con la altura del terreno, corregida porque los techos la elevan. El ajuste se controló con los barrios que ya reportaron agua y con los refugios ocupados, que tienen que quedar secos.
+3. **Por encima de 8,07 m** todo es estimación: 1 m más de río equivale a 1 m más de agua en toda la zona, siempre que el agua tenga por dónde llegar.
+4. **Los hogares** son los del censo 2022 de cada barrio, repartidos según los edificios de OpenStreetMap.
+
+### Qué tan confiable es
+
+Se calibró el método solo con el río a 5,32 m y se le pidió predecir la inundación de 8,07 m. Detectó el 68 % de lo que se inundó, y el 58 % de lo que marcó estaba de verdad inundado. La prueba está en [`calculo/validar.py`](calculo/validar.py).
+
+No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defensas ni la corriente del río. De 10 a 30 m el agua se desparramaría por el Chaco mucho antes de subir tanto, así que esos niveles solo sirven para comparar qué tan alto está cada lugar.
+
+## Archivos
+
+| Ruta | Contenido |
+|---|---|
+| `index.html`, `estilo.css`, `mapa.js` | La página |
+| `capas/niveles.png` | Nivel del río con el que se inunda cada punto |
+| `capas/foto-*.jpg` | Fotos de Sentinel-2 del 13 de noviembre y el 13 de diciembre |
+| `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
+| `datos/niveles.json` | Totales por nivel |
+| `datos/lugares.js` | Reportes con su fuente, refugios y nivel diario del río |
+| `datos/calles.json` | Calles para el buscador |
+| `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
+| `calculo/` | Programas que producen los niveles |
+
+## Rehacer el cálculo
+
+Hace falta Python 3.10 o más nuevo, unos 4 GB de disco y 8 GB de memoria.
+
+```
+pip install -r calculo/requirements.txt
+python calculo/01_descargar.py descargas
+python calculo/02_teselas_osm.py descargas
+python calculo/03_filtrar_radar.py descargas 1113
+python calculo/03_filtrar_radar.py descargas 1125
+python calculo/03_filtrar_radar.py descargas 1207
+python calculo/03_filtrar_radar.py descargas 1219
+python calculo/04_agua.py descargas
+python calculo/05_secuencia.py descargas
+python calculo/06_urbano.py descargas
+python calculo/07_nanawa.py descargas
+python calculo/08_edificios.py descargas
+python calculo/09_niveles.py descargas
+python calculo/10_exportar.py descargas . 150
+python calculo/11_empaquetar_teselas.py descargas datos/teselas
+```
+
+OpenStreetMap cambia todos los días, así que el resultado puede variar un poco.
+
+## Aportes
+
+Si tu cuadra aparece seca y está bajo agua, o al revés, abrí un *issue* con el lugar, la fecha y, si podés, un enlace o una foto. Es lo que más ayuda a corregir la estimación.
+
+## Licencia y créditos
+
+El código está bajo la [licencia MIT](LICENSE): podés usarlo, cambiarlo y compartirlo, siempre que conserves el aviso de autoría.
+
+Los datos son de terceros y tienen sus propias condiciones. Están en [CREDITOS.md](CREDITOS.md).
