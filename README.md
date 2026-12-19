@@ -1,5 +1,7 @@
 # Inundaciones en Asunción
 
+**Ver el mapa: <https://ltp22.github.io/inundacionesasuncion/>**
+
 Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
 
 > **No es un mapa oficial.** Es una estimación con un error de alrededor de 1 m de altura. Sirve para comparar barrios y niveles, no para decidir sobre una casa. Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.
