@@ -7,7 +7,7 @@ compatibility_date = "2026-06-01"
 # Direcciones desde donde se aceptan reportes, separadas por comas
 ORIGENES = "https://ltp22.github.io"
 # Dirección del mapa: de ahí lee la página de revisión los niveles y los barrios, para comparar
-MAPA = "https://ltp22.github.io/inundacionesasuncion"
+MAPA = "https://ltp22.github.io/granasuncionenvivo"
 
 [[d1_databases]]
 binding = "DB"

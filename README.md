@@ -1,6 +1,6 @@
 # Gran Asunción en Vivo: inundaciones
 
-**Ver el mapa: <https://ltp22.github.io/inundacionesasuncion/>**
+**Ver el mapa: <https://ltp22.github.io/granasuncionenvivo/>**
 
 Mapa interactivo de la crecida del río Paraguay en Asunción y las ciudades vecinas, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
 
