@@ -64,6 +64,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
+| `datos/reportes.js`, `reportes/` | Reportes con foto de vecinos: dirección del servicio y su código. Están apagados hasta [activarlos](reportes/README.md) |
 | `calculo/` | Programas que calculan hasta dónde llega el agua |
 | `.github/workflows/nivel.yml` | Tarea que actualiza el nivel del río |
 

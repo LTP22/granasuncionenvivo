@@ -464,7 +464,7 @@ function fichaBarrio(b) {
 }
 
 // ---------- Globos ----------
-const globo = new maplibregl.Popup({maxWidth: '310px', offset: 10, focusAfterOpen: false});
+const globo = new maplibregl.Popup({maxWidth: '310px', offset: 10, focusAfterOpen: false, closeOnClick: false});
 globo.on('close', () => map.setFilter('barrioSel', ['==', ['id'], -1]));
 // En el teléfono, corre el mapa para que el globo entre entre el buscador, los botones y la hoja
 function acomodar() {
@@ -475,7 +475,7 @@ function acomodar() {
   if (dx || dy) map.panBy([dx, dy], {duration: quieto ? 0 : 300});
 }
 globo.on('close', () => document.body.classList.remove('globo'));
-const abrir = (c, h, ancla) => { globo.options.anchor = ancla; globo.setLngLat(c).setHTML(`<div class="pop">${h}</div>`).addTo(map); acomodar(); for (const b of globo.getElement().querySelectorAll('[data-ir]')) b.onclick = () => { deslizar(+b.dataset.ir, 1100); if (chico.matches) plegar(false) } };
+const abrir = (c, h, ancla) => { globo.options.anchor = ancla; globo.setLngLat(c).setHTML(`<div class="pop">${h}</div>`).addTo(map); acomodar(); for (const b of globo.getElement().querySelectorAll('[data-ir]')) b.onclick = () => { deslizar(+b.dataset.ir, 1100); if (chico.matches) plegar(false) }; const r = globo.getElement().querySelector('[data-rep]'); if (r) r.onclick = () => reportarEn(c) };
 function contar(lo, la) {
   const p = enPunto(lo, la); if (!p) return;
   const b = barrioEn(lo, la), l = p.n, t = l > REAL ? Math.round(l) : f2(Math.round(l * 10) / 10).slice(0, -1); let h;
@@ -486,7 +486,7 @@ function contar(lo, la) {
   const v = b ? redondo(Math.round(enBarrio(b, nivel))) : 0;
   if (b) map.setFilter('barrioSel', ['==', ['id'], b.id]);
   const s = b && b.h ? `<p class="nota">El barrio tiene ${miles(b.h)} hogares${v ? `. Con ${metros(nivel)} m, el agua alcanza unos ${miles(v)}` : ''}.</p>` : '';
-  const ult = b?.id; abrir([lo, la], `<h3>${b ? `${esc(b.n)}, ${esc(b.d)}` : 'Este punto'}</h3>${h}${s}`); if (ult !== undefined) map.setFilter('barrioSel', ['==', ['id'], ult]);
+  const ult = b?.id; abrir([lo, la], `<h3>${b ? `${esc(b.n)}, ${esc(b.d)}` : 'Este punto'}</h3>${h}${s}${SERVICIO && l >= 1.9 ? '<button type="button" class="dos" data-rep>Reportar con una foto</button>' : ''}`); if (ult !== undefined) map.setFilter('barrioSel', ['==', ['id'], ult]);
 }
 const NOM = {i: 'Inundado', c: 'Cerrado', r: 'En riesgo'};
 const fichaLugar = l => `<h3>${esc(l[0])}</h3><p class="nota">${NOM[l[4]]} · ${esc(l[1])}</p><p>${esc(l[5])}</p><p class="nota"><a href="${esc(l[7])}" target="_blank" rel="noopener">${esc(l[6])}</a></p>`;
@@ -517,11 +517,13 @@ function ponerPuntos() {
   for (const id of ['rep', 'ref']) { map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer' }); map.on('mouseleave', id, () => { map.getCanvas().style.cursor = '' }) }
 }
 map.on('click', e => {
+  globo.remove();                                              // se cierra acá y no sola, así el mismo toque puede abrir otra
   if (cierra) return void (cierra = false);                    // ese toque era para cerrar el menú de capas
+  if (marcando) return marcar([e.lngLat.lng, e.lngLat.lat]);
   if (chico.matches && (hoja.estado === 'media' || hoja.estado === 'alta')) return plegar(false);
-  const c = ['rep', 'ref'].filter(i => map.getLayer(i)), q = c.length ? map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], {layers: c})[0] : null;
+  const c = ['gente', 'rep', 'ref'].filter(i => map.getLayer(i)), q = c.length ? map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], {layers: c})[0] : null;
   if (!q) return contar(e.lngLat.lng, e.lngLat.lat);
-  abrir(q.geometry.coordinates, q.layer.id === 'rep' ? fichaLugar(LUGARES[q.properties.i]) : fichaRef(REFS[q.properties.i]));
+  abrir(q.geometry.coordinates, {gente: () => fichaGente(gente[q.properties.i]), rep: () => fichaLugar(LUGARES[q.properties.i]), ref: () => fichaRef(REFS[q.properties.i])}[q.layer.id]());
 });
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   map.on('mousemove', e => {
@@ -538,7 +540,7 @@ let pendiente = null, armado = false;                                           
 function aplicarCapas() {
   foto = document.querySelector('[name=fondo]:checked').value;
   if (!armado) return;
-  ver('rep', $('cRep').checked); ver('ref', $('cRef').checked); ver('edif3', $('c3d').checked);
+  ver('rep', $('cRep').checked); ver('ref', $('cRef').checked); if (map.getLayer('gente')) ver('gente', $('cGen').checked); ver('edif3', $('c3d').checked);
   for (const f in FOTOS) ver(f, foto === f);
   for (const id of ['bMed', 'bGra']) ver(id, !foto);
   for (const id of ['vChi', 'vMed', 'vGra']) map.setPaintProperty(id, 'line-opacity', foto ? ['interpolate', ['linear'], ['zoom'], 12, .34, 15.5, .12] : 1);
@@ -552,11 +554,12 @@ document.querySelectorAll('[name=fondo]').forEach(r => r.onchange = aplicarCapas
 
 // ---------- Tarjetas: capas, más información y crecidas históricas, de a una por vez ----------
 let cierra = false, vuelve = null;
-const BOTON = {capas: $('bCapas'), info: $('bInfo'), historia: $('bHist')};
+const BOTON = {capas: $('bCapas'), info: $('bInfo'), historia: $('bHist'), reportar: $('bRep')};
 const abierta = () => Object.keys(BOTON).find(k => !$(k).hidden);
 function tarjeta(id) {                                         // abre esa y cierra las demás; sin nombre, las cierra todas
   if (abierta() === 'historia' && id !== 'historia' && anio !== null) deslizar(HOY);
   for (const k in BOTON) { $(k).hidden = k !== id; BOTON[k].setAttribute('aria-expanded', k === id) }
+  document.body.classList.toggle('reportando', id === 'reportar');
   if (id !== 'info' && /^#(refugios|ayuda|donar|proyecto)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (id && chico.matches) plegar(false);
 }
@@ -564,7 +567,7 @@ const cerrarTarjeta = () => { tarjeta(); vuelve?.focus({preventScroll: true}) };
 for (const k of ['capas', 'historia']) BOTON[k].onclick = () => { vuelve = BOTON[k]; tarjeta($(k).hidden ? k : null); if (k === 'historia' && !$(k).hidden) dibujarAnios() };
 for (const x of ['capasX', 'infoX', 'histX']) $(x).onclick = cerrarTarjeta;
 // Un toque afuera cierra capas e información. Las crecidas históricas quedan, para poder mover el mapa
-addEventListener('pointerdown', e => { const k = abierta(); cierra = !!k && k !== 'historia' && !e.target.closest('#capas,#info,#bCapas,#bInfo,#bInfo2,[data-info]'); if (cierra) tarjeta() }, true);
+addEventListener('pointerdown', e => { const k = abierta(); cierra = !!k && k !== 'historia' && !e.target.closest('#capas,#info,#reportar,#bCapas,#bInfo,#bInfo2,#bRep,[data-info]'); if (cierra) tarjeta() }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && abierta()) cerrarTarjeta() });
 
 // ---------- Más información ----------
@@ -616,6 +619,97 @@ $('bAca').onclick = () => {
     yo.setLngLat(c).addTo(map); volar(c, () => contar(...c));
   }, e => avisar(e.code === 1 ? 'No hay permiso para ver tu ubicación. Podés buscar tu barrio o tocar el mapa.' : 'No se pudo encontrar tu ubicación. Podés buscar tu barrio o tocar el mapa.'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
 };
+
+// ---------- Reportes de vecinos ----------
+// Se mandan a un servicio aparte (carpeta reportes/) y se publican recién cuando alguien los revisa.
+const AGUA = {seco: 'Está seco', piso: 'Moja el piso', tobillo: 'Hasta el tobillo', rodilla: 'Hasta la rodilla', cintura: 'Hasta la cintura', mas: 'Más arriba'};
+const SERVICIO = location.hostname === 'localhost' && new URLSearchParams(location.search).get('reportes') || REPORTES;   // en la computadora se puede probar con otro
+let gente = [], marcando = false, marcar = () => {}, reportarEn = () => {};
+const cuandoFue = f => { const d = new Date(new Date(f) - 3 * 36e5); return {i: Math.floor((d - DIA0) / 864e5), hora: d.toISOString().slice(11, 16)} };   // hora de Paraguay
+function fichaGente(r) {
+  const {i, hora} = cuandoFue(r.fecha), rio = SERIE[i], p = enPunto(r.lon, r.lat), mapa = rio !== undefined && p ? p.n <= rio : null, hay = r.agua !== 'seco', u = `${esc(SERVICIO)}/foto/${esc(r.id)}`;
+  return `<h3>${hay ? `Agua: ${AGUA[r.agua].toLowerCase()}` : 'Está seco'}</h3><a class="foto" href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto mandada por un vecino"></a>${r.ref ? `<p>${esc(r.ref)}</p>` : ''}${mapa !== null && mapa !== hay ? `<p>Con ese nivel, el mapa lo marca ${mapa ? 'con agua' : 'seco'}. Sirve para corregirlo.</p>` : ''}<p class="nota">Foto de un vecino, ${fecha(i)} a las ${hora}${rio !== undefined ? `. El río estaba en ${f2(rio)} m` : ''}.</p>`;
+}
+async function traerGente() {
+  if (!SERVICIO) return;
+  gente = (await (await fetch(SERVICIO + '/reportes')).json()).reportes.filter(r => AGUA[r.agua]);
+  icono('gente', '#175f8c', g => { g.lineWidth = 1.7; g.moveTo(9.5, 12.2); g.lineTo(12, 12.2); g.lineTo(13, 10.6); g.lineTo(17, 10.6); g.lineTo(18, 12.2); g.lineTo(20.5, 12.2); g.lineTo(20.5, 19); g.lineTo(9.5, 19); g.closePath(); g.moveTo(17, 15.5); g.arc(15, 15.5, 2, 0, 7); g.stroke() });
+  map.addSource('gente', {type: 'geojson', data: puntos(gente, r => ({c: [r.lon, r.lat]}))});
+  map.addLayer({id: 'gente', type: 'symbol', source: 'gente', layout: {'icon-image': 'gente', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, .62, 13, 1], 'icon-allow-overlap': true}});
+  map.on('mouseenter', 'gente', () => { map.getCanvas().style.cursor = 'pointer' }); map.on('mouseleave', 'gente', () => { map.getCanvas().style.cursor = '' });
+  aplicarCapas();
+}
+if (SERVICIO) {
+  for (const x of ['bRep', 'bRep2', 'lGen']) $(x).hidden = false;
+  $('cGen').onchange = aplicarCapas; $('repX').onclick = cerrarTarjeta;
+  $('repA').innerHTML = Object.entries(AGUA).map(([k, t]) => `<label><input type="radio" name="agua" value="${k}"><span>${t}</span></label>`).join('');
+  let imagen = null, tapas = [], donde = null, pin = null;
+  const local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16), lienzo = $('repFoto'), error = (t, campo) => { $('repE').hidden = !t; $('repE').textContent = t; if (t) (campo ?? $('repE')).scrollIntoView({block: 'center', behavior: quieto ? 'auto' : 'smooth'}) };
+  const mostrar = de => { vuelve = de ?? vuelve; $('repH').min = '2026-11-01T00:00'; $('repH').max = local(Date.now()); $('repH').value ||= local(Date.now()); tarjeta('reportar') };
+  $('bRep').onclick = $('bRep2').onclick = e => mostrar(e.currentTarget);
+
+  // La foto se achica y se vuelve a dibujar: así queda sin el lugar, la hora ni el equipo que anota la cámara
+  function dibujarFoto() {
+    const g = lienzo.getContext('2d'), {width: w, height: h} = lienzo, r = Math.max(w, h) * .07; g.drawImage(imagen, 0, 0, w, h);
+    for (const [x, y] of tapas) {                               // 4 × 4 cuadros de color: lo de abajo no se puede recuperar
+      const m = document.createElement('canvas'), k = m.getContext('2d'); m.width = m.height = 4; k.fillStyle = '#888'; k.fillRect(0, 0, 4, 4); k.drawImage(lienzo, x - r, y - r, 2 * r, 2 * r, 0, 0, 4, 4);
+      g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(m, x - r, y - r, 2 * r, 2 * r); g.restore();
+    }
+    $('repDes').disabled = !tapas.length;
+  }
+  $('repF').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const b = await createImageBitmap(f, {imageOrientation: 'from-image'}), k = Math.min(1, 1280 / Math.max(b.width, b.height));
+      if (Math.min(b.width, b.height) < 200) return error('Esa foto es muy chica. Probá con otra.', $('repC').firstElementChild);
+      imagen = b; tapas = []; lienzo.width = Math.round(b.width * k); lienzo.height = Math.round(b.height * k); dibujarFoto();
+      $('repV').hidden = false; $('repSub').hidden = true; error('');
+    } catch { error('No se pudo abrir esa foto. Probá con otra, o sacala de nuevo.') }
+  };
+  lienzo.onclick = e => { const r = lienzo.getBoundingClientRect(); tapas.push([(e.clientX - r.left) / r.width * lienzo.width, (e.clientY - r.top) / r.height * lienzo.height]); dibujarFoto() };
+  $('repDes').onclick = () => { tapas.pop(); dibujarFoto() };
+
+  const dentro = c => c[0] >= O && c[0] <= E && c[1] >= S && c[1] <= N;
+  const fijar = c => {
+    donde = c; const b = barrioEn(...c); error('');
+    if (!pin) { const d = document.createElement('div'); d.className = 'pin'; pin = new maplibregl.Marker({element: d, anchor: 'bottom', draggable: true}); pin.on('dragend', () => { const {lng, lat} = pin.getLngLat(); if (dentro([lng, lat])) fijar([lng, lat]); else pin.setLngLat(donde) }) }
+    pin.setLngLat(c).addTo(map); $('repLu').textContent = b ? `${b.n}, ${b.d}.` : 'Lugar marcado en el mapa.';
+  };
+  const dejarDeMarcar = () => { marcando = false; $('marcar').hidden = true; document.body.classList.remove('marcando') };
+  marcar = c => { if (!dentro(c)) return avisar('Ese lugar queda fuera del mapa.'); dejarDeMarcar(); fijar(c); mostrar() };
+  reportarEn = c => { globo.remove(); fijar(c); mostrar() };
+  $('repMar').onclick = () => { tarjeta(); marcando = true; $('marcar').hidden = false; document.body.classList.add('marcando') };
+  $('marcarX').onclick = () => { dejarDeMarcar(); mostrar() };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && marcando) { dejarDeMarcar(); mostrar() } });
+  $('repAca').onclick = () => {
+    if (!navigator.geolocation) return error('Este navegador no da la ubicación. Marcá el lugar en el mapa.', $('repLu'));
+    $('repLu').textContent = 'Buscando tu ubicación…';
+    navigator.geolocation.getCurrentPosition(p => {
+      const c = [p.coords.longitude, p.coords.latitude]; if (dentro(c)) { fijar(c); map.jumpTo({center: c, zoom: Math.max(15, map.getZoom())}) } else { $('repLu').textContent = 'Marcá dónde sacaste la foto.'; error('Estás fuera de la zona que cubre este mapa.', $('repLu')) }
+    }, () => { $('repLu').textContent = donde ? 'Queda el lugar que habías marcado.' : 'Marcá dónde sacaste la foto.'; error('No se pudo ver tu ubicación. Marcá el lugar en el mapa.', $('repLu')) }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+  };
+
+  $('repC').onsubmit = async e => {
+    e.preventDefault(); error('');
+    const agua = document.querySelector('[name=agua]:checked')?.value, cuando = new Date($('repH').value), ref = $('repR').value.trim();
+    if (!imagen) return error('Falta la foto.', $('repC').firstElementChild);
+    if (!donde) return error('Falta marcar el lugar.', $('repLu'));
+    if (!agua) return error('Falta elegir hasta dónde llega el agua.', $('repA'));
+    if (!(cuando <= Date.now() + 6e4 && cuando >= new Date('2026-11-01T00:00'))) return error('Revisá la fecha: tiene que ser de esta crecida, hasta hoy.', $('repH'));
+    if (/@|https?:|www\./i.test(ref) || /\d(?:[\s.\-]*\d){5,}/.test(ref)) return error('Sacá de la referencia los teléfonos, documentos, correos o enlaces.', $('repR'));
+    if (!$('repS').checked) return error('Falta confirmar que no se ven datos personales.', $('repS'));
+    const b = $('repOk'); b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      let foto; for (const q of [.82, .7, .55, .4]) { foto = await new Promise(r => lienzo.toBlob(r, 'image/jpeg', q)); if (foto.size < 650e3) break }
+      const d = new FormData(); for (const [k, v] of Object.entries({lat: donde[1], lon: donde[0], fecha: cuando.toISOString(), agua, ref, acepto: 'si'})) d.append(k, v); d.append('foto', foto, 'foto.jpg');
+      const r = await fetch(SERVICIO + '/reportes', {method: 'POST', body: d, signal: AbortSignal.timeout(60000)}), x = await r.json().catch(() => ({}));
+      if (!r.ok) return error(x.error ?? 'No se pudo enviar. Probá de nuevo.');
+      imagen = null; tapas = []; donde = null; pin.remove(); $('repV').hidden = true; $('repSub').hidden = false; $('repC').reset(); $('repLu').textContent = 'Marcá dónde sacaste la foto.'; $('repC').scrollTop = 0;
+      cerrarTarjeta(); avisar('Gracias. Tu reporte se publica después de revisarlo.', 8000);
+    } catch { error('No se pudo enviar. Revisá la conexión y probá de nuevo: no se borró nada.') }
+    finally { b.disabled = false; b.textContent = 'Enviar reporte' }
+  };
+}
 
 // ---------- Buscador ----------
 let hallados = [], sel = 0;
@@ -756,7 +850,7 @@ ubicar(); leer(); dibujarSerie(); porEnlace();
   for (const c of capas()) if (c.type === 'symbol') map.addLayer(c, 'ref');   // los rótulos esperan a su tipografía
   if (!chico.matches) map.easeTo({padding: {left: 300, right: 80, top: 0, bottom: 0}, duration: 0}); else { map.easeTo({padding: {left: 0, right: 0, top: 50, bottom: hoja.baja}, duration: 0}); document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') }
   armado = true; aplicarCapas(); tema();
-  leer(); $('carga').remove(); pendiente?.();
+  leer(); $('carga').remove(); pendiente?.(); traerGente().catch(() => {});   // si el servicio no responde, el mapa sigue igual
 })().catch(e => { console.error(e); $('carga').textContent = 'No se pudieron cargar los datos del mapa. Probá recargar la página.' });
 
 }

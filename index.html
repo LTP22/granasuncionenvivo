@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
-<link rel="stylesheet" href="estilo.css?v=15">
+<link rel="stylesheet" href="estilo.css?v=18">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa de la inundación"></div>
@@ -52,6 +52,7 @@
       <button type="button" id="bHist" aria-expanded="false" aria-controls="historia">Crecidas históricas</button>
     </div>
     <button type="button" id="bInfo2" class="fila-ir"><span><b>Más información</b><small>Refugios, ayuda, donaciones y el proyecto</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" id="bRep" class="fila-ir" aria-expanded="false" aria-controls="reportar" hidden><span><b>Reportar una inundación</b><small>Mandá una foto de tu zona, sin datos personales</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     <p id="pista"><b>¿Y tu casa?</b> Buscá tu barrio o tu calle, o tocala en el mapa, y vas a ver con qué nivel le llegaría el agua.</p>
 
     <dl id="cifras">
@@ -126,12 +127,13 @@
   <div class="tit"><h2 id="capasT">Tipo de mapa</h2><button type="button" id="capasX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
   <div class="tipos" role="radiogroup" aria-labelledby="capasT">
     <label><input type="radio" name="fondo" value="" checked><span class="vista"><svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h100v80H0z"/><path class="r" d="M-1 61L-1 45L13 37L20 33L25 28L32 25L39 18L46 13L60 7L70 5L81-1L100-1L94 0L88 5L76 9L63 15L58 16L44 27L30 38L39 37L42 36L44 38L52 32L56 33L58 30L62 33L62 36L69 37L67 41L63 42L58 40L50 46L45 44L37 45L26 41L11 47L3 55z"/><path class="c" d="M53 96L54 88L67 69L73 53M108 63L89 65L81 64L64 60M40 15L21 2L14 0M79 73L81 64L81 45M65 58L81 45L78 39M98 31L81 45M95 49L99 32M80 32L85 25L84 16L86 11M17 81L10 83M58 46L48 47M28 73L23 81M4-2L-15 17M84 110L95 83M102 74L99 70L102 63L103 45M42-4L39 7L36 12M95 83L88 80M54 58L42 49M83 28L92 36M104 38L103 27"/></svg></span><b>Mapa</b><small>Calles</small></label>
-    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=15" alt="" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
-    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=15" alt="" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
+    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=18" alt="" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
+    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=18" alt="" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
   </div>
   <h2>Mostrar</h2>
   <div class="ver">
     <label>Lugares reportados <input type="checkbox" role="switch" id="cRep" checked></label>
+    <label id="lGen" hidden>Fotos de vecinos <input type="checkbox" role="switch" id="cGen" checked></label>
     <label>Refugios <input type="checkbox" role="switch" id="cRef"></label>
     <label>Edificios en 3D <input type="checkbox" role="switch" id="c3d"></label>
   </div>
@@ -198,6 +200,7 @@
       <p>Este mapa muestra hasta dónde llega el agua con cada nivel del río. Es gratis, de código abierto y no pertenece a ningún organismo oficial.</p>
       <a class="github" href="https://github.com/LTP22/inundacionesasuncion" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>Ver el código en GitHub</a>
       <p>¿Tu cuadra aparece seca y está bajo agua, o al revés? <a href="https://github.com/LTP22/inundacionesasuncion/issues" target="_blank" rel="noopener">Avisá en GitHub</a>. Es lo que más ayuda a corregirlo.</p>
+      <button type="button" id="bRep2" class="chico" hidden>Mandar una foto</button>
       <h3>Qué abarca</h3>
       <p>Asunción, las ciudades vecinas de Central y la orilla de enfrente, en Presidente Hayes: Nanawa, Villa Hayes, José Falcón y Nueva Asunción. El nivel es el del puerto de Asunción, y los hogares alcanzados suman toda esa zona.</p>
       <details>
@@ -238,15 +241,46 @@
   </div>
 </div>
 
+<!-- Reportes de vecinos: aparece solo si datos/reportes.js tiene la dirección del servicio -->
+<div id="reportar" role="dialog" aria-labelledby="repT" hidden>
+  <div class="tit"><h2 id="repT">Reportar cómo está el agua</h2><button type="button" id="repX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <form id="repC" novalidate>
+    <p class="aclara"><b>Sin datos personales.</b> No te pedimos el nombre. No escribas nombres, teléfonos ni documentos, y tapá caras, chapas y números de casa en la foto.</p>
+    <h3>Foto</h3>
+    <input type="file" id="repF" accept="image/*" class="oculto">
+    <label for="repF" id="repSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><b>Sacar o elegir una foto</b><small>Desde un lugar seguro, sin meterte al agua</small></label>
+    <figure id="repV" hidden>
+      <canvas id="repFoto" aria-label="Tu foto"></canvas>
+      <figcaption>Tocá la foto para tapar lo que no se tenga que ver.</figcaption>
+      <div class="fila"><button type="button" id="repDes" class="chico" disabled>Deshacer</button><label for="repF" class="chico">Cambiar foto</label></div>
+    </figure>
+    <h3>Lugar</h3>
+    <p id="repLu" aria-live="polite">Marcá dónde sacaste la foto.</p>
+    <div class="fila"><button type="button" id="repMar" class="chico">Marcar en el mapa</button><button type="button" id="repAca" class="chico">Estoy ahí</button></div>
+    <h3 id="repAT">Hasta dónde llega el agua</h3>
+    <div id="repA" role="radiogroup" aria-labelledby="repAT"></div>
+    <h3><label for="repH">Cuándo</label></h3>
+    <input type="datetime-local" id="repH" class="campo">
+    <h3><label for="repR">Referencia, si querés</label></h3>
+    <input type="text" id="repR" class="campo" maxlength="100" placeholder="Frente a la plaza" autocomplete="off" enterkeyhint="done">
+    <label class="tilde"><input type="checkbox" id="repS"><span>No se ven datos personales, y acepto que la foto se publique en este mapa.</span></label>
+    <p id="repE" role="alert" hidden></p>
+    <button type="submit" id="repOk">Enviar reporte</button>
+    <p class="nota">Cada reporte se revisa antes de publicarse, así que no aparece en el momento. Se guardan solo la foto, sin los datos ocultos de la cámara, el lugar con unos 10 m de margen, la fecha y lo que elijas acá. Si hay peligro, llamá al <a href="tel:911">911</a>.</p>
+  </form>
+</div>
+<div id="marcar" hidden><span>Tocá en el mapa dónde sacaste la foto</span><button type="button" id="marcarX">Cancelar</button></div>
+
 <p id="sello" hidden></p>
 <p id="aviso" role="status" hidden></p>
 <div id="cursor" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
-<script src="datos/lugares.js?v=15"></script>
+<script src="datos/lugares.js?v=18"></script>
 <script src="datos/nivel.js"></script>
-<script src="datos/historia.js?v=15"></script>
-<script src="datos/ayuda.js?v=15"></script>
-<script src="mapa.js?v=15"></script>
+<script src="datos/historia.js?v=18"></script>
+<script src="datos/ayuda.js?v=18"></script>
+<script src="datos/reportes.js"></script>
+<script src="mapa.js?v=18"></script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+# Configuración para Cloudflare Workers. La base y el depósito de fotos se crean solos al publicar.
+name = "inundaciones-reportes"
+main = "servidor.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+# Direcciones desde donde se aceptan reportes, separadas por comas
+ORIGENES = "https://ltp22.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "inundaciones-reportes"
+
+[[kv_namespaces]]
+binding = "FOTOS"
+
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "2612"
+simple = { limit = 6, period = 60 }
