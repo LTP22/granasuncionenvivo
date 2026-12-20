@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Crecida en Asunción</title>
+<title>Inundaciones Gran Asunción</title>
 <meta name="description" content="Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, diciembre de 2026. Subí o bajá el río y mirá hasta dónde llegaría el agua.">
-<meta property="og:title" content="Crecida en Asunción">
+<meta property="og:title" content="Inundaciones Gran Asunción">
 <meta property="og:description" content="Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, diciembre de 2026. Subí o bajá el río y mirá hasta dónde llegaría el agua.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f9f'/%3E%3Cpath d='M5 13c4-5 7-5 11 0s7 5 11 0M5 21c4-5 7-5 11 0s7 5 11 0' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa de la inundación"></div>
@@ -24,7 +24,7 @@
 <main id="panel">
   <button id="asa" type="button" aria-expanded="false" aria-controls="resto"><span class="oculto">Ver más o menos detalles</span></button>
   <header id="cabeza">
-    <h1>Crecida en Asunción</h1>
+    <h1>Inundaciones Gran Asunción</h1>
     <div id="busca">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
       <label class="oculto" for="q">Buscar un barrio, una calle o un refugio</label>
@@ -106,8 +106,8 @@
             <li>Pronóstico del 17/12, de 8,39 a 9,12 m para el 24/12: <a href="https://www.lanacion.com.py/pais/2026/12/17/meteorologia-anuncio-que-el-rio-paraguay-llegaria-a-875-metros-en-asuncion-para-navidad/">Meteorología, en La Nación</a></li>
             <li>Refugios, al 19/12: <a href="https://emergencia.asuncion.gov.py/">Portal Municipal de Emergencia</a></li>
             <li>Barrios y hogares, censo 2022: <a href="https://portalgeoestad.ine.gov.py/">INE</a></li>
-            <li>Agua y foto del 13/12: contienen datos modificados de Copernicus Sentinel 2026</li>
-            <li>Foto del 6/11: CBERS-4A, de <a href="https://www.gov.br/inpe/">INPE, Brasil</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, con el color ajustado</li>
+            <li>Agua y foto de la crecida, del 13/12: contienen datos modificados de Copernicus Sentinel 2026</li>
+            <li>Foto del 6/11: CBERS-4A, de <a href="https://www.gov.br/inpe/">INPE, Brasil</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, con el color ajustado. El detalle fino de calles y techos secos en la foto de la crecida también sale de esta</li>
             <li>Altura: Copernicus DEM GLO-30, © DLR y Airbus, provisto por la Unión Europea y la ESA</li>
             <li>Calles y edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>, con teselas de <a href="https://openfreemap.org/">OpenFreeMap</a> y esquema <a href="https://openmaptiles.org/">OpenMapTiles</a></li>
             <li>Cada lugar reportado enlaza a su nota</li>
@@ -135,19 +135,19 @@
   <button type="button" id="bAca" title="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="lleno" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg><span class="oculto">Mi ubicación</span></button>
 </div>
 
-<div id="capas" role="dialog" aria-label="Capas del mapa" hidden>
-  <fieldset>
-    <legend>Tipo de mapa</legend>
-    <label><input type="radio" name="fondo" value="" checked><svg viewBox="0 0 80 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h80v64H0z"/><path class="r" d="M-4 46C10 40 14 14 34 12S60 4 70-6h-90z"/><path class="c" d="M8 68 46 8M30 70 84 14M20 34l50 34M44 14l44 26M34 30l34-34"/></svg><b>Mapa</b><small>Calles</small></label>
-    <label><input type="radio" name="fondo" value="antes"><img src="capas/mini-antes.webp" alt="" width="160" height="128"><b>Satélite</b><small>6/11, antes</small></label>
-    <label><input type="radio" name="fondo" value="crecida"><img src="capas/mini-crecida.webp" alt="" width="160" height="128"><b>Crecida</b><small>13/12, 6,63 m</small></label>
-  </fieldset>
-  <fieldset class="ver">
-    <legend>Mostrar</legend>
-    <label><input type="checkbox" id="cRep" checked> Lugares reportados</label>
-    <label><input type="checkbox" id="cRef"> Refugios</label>
-    <label><input type="checkbox" id="c3d"> Edificios en 3D</label>
-  </fieldset>
+<div id="capas" role="dialog" aria-labelledby="capasT" hidden>
+  <div class="tit"><h2 id="capasT">Tipo de mapa</h2><button type="button" id="capasX" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <div class="tipos" role="radiogroup" aria-labelledby="capasT">
+    <label><input type="radio" name="fondo" value="" checked><span class="vista"><svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h100v80H0z"/><path class="r" d="M-1 61L-1 45L13 37L20 33L25 28L32 25L39 18L46 13L60 7L70 5L81-1L100-1L94 0L88 5L76 9L63 15L58 16L44 27L30 38L39 37L42 36L44 38L52 32L56 33L58 30L62 33L62 36L69 37L67 41L63 42L58 40L50 46L45 44L37 45L26 41L11 47L3 55z"/><path class="c" d="M53 96L54 88L67 69L73 53M108 63L89 65L81 64L64 60M40 15L21 2L14 0M79 73L81 64L81 45M65 58L81 45L78 39M98 31L81 45M95 49L99 32M80 32L85 25L84 16L86 11M17 81L10 83M58 46L48 47M28 73L23 81M4-2L-15 17M84 110L95 83M102 74L99 70L102 63L103 45M42-4L39 7L36 12M95 83L88 80M54 58L42 49M83 28L92 36M104 38L103 27"/></svg></span><b>Mapa</b><small>Calles</small></label>
+    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=9" alt="" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
+    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=9" alt="" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
+  </div>
+  <h2>Mostrar</h2>
+  <div class="ver">
+    <label>Lugares reportados <input type="checkbox" role="switch" id="cRep" checked></label>
+    <label>Refugios <input type="checkbox" role="switch" id="cRef"></label>
+    <label>Edificios en 3D <input type="checkbox" role="switch" id="c3d"></label>
+  </div>
 </div>
 
 <p id="sello" hidden></p>
@@ -155,8 +155,8 @@
 <div id="cursor" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
-<script src="datos/lugares.js?v=8"></script>
+<script src="datos/lugares.js?v=9"></script>
 <script src="datos/nivel.js"></script>
-<script src="mapa.js?v=8"></script>
+<script src="mapa.js?v=9"></script>
 </body>
 </html>

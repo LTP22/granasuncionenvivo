@@ -129,23 +129,33 @@ details li::before{content:"· "}
 #botones .lleno{fill:currentColor;stroke:none}
 #bCapas{width:auto!important;padding-inline:12px!important;font-weight:600}
 #botones [aria-expanded=true]{background:var(--tinta)!important;color:var(--papel)}
-#capas{position:fixed;right:20px;bottom:66px;width:308px;padding:14px 16px 8px;border-radius:14px;background:var(--papel);box-shadow:var(--sombra);z-index:6;transform-origin:15% 100%}
-#capas fieldset{border:0}
-#capas legend{padding:0;margin-bottom:8px;font:600 16px/1.2 var(--num)}
-#capas fieldset:first-child{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px}
-#capas fieldset:first-child legend{grid-column:1/-1}
-#capas fieldset:first-child label{display:grid;text-align:center;line-height:1.25;cursor:pointer}
-#capas fieldset:first-child input{position:absolute;opacity:0;pointer-events:none}
-#capas img,#capas fieldset svg{display:block;width:100%;height:auto;aspect-ratio:5/4;border-radius:10px;object-fit:cover;margin-bottom:6px;outline:1px solid var(--linea)}
-#capas input:checked+img,#capas input:checked+svg{outline:3px solid var(--crec);outline-offset:1px}
-#capas input:focus-visible+img,#capas input:focus-visible+svg{outline:3px solid var(--tinta);outline-offset:1px}
-#capas b{font-weight:600}
-#capas small{font-size:12.5px;color:var(--suave)}
-#capas .t{fill:light-dark(#f2f1ed,#232b30)}#capas .r{fill:light-dark(#7fc3e2,#1d5f85)}#capas .c{fill:none;stroke:light-dark(#cfcac0,#4b5962);stroke-width:3}
-#capas .ver{margin-top:12px;padding-top:8px;border-top:1px solid var(--linea)}
-#capas .ver legend{float:left;width:100%;margin:2px 0 2px}
-#capas .ver label{display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer;clear:both}
-#capas .ver input{width:20px;height:20px;margin:0;accent-color:var(--rio);flex:none}
+#capas{position:fixed;right:20px;bottom:66px;width:336px;max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px 16px 8px;border-radius:16px;background:var(--papel);box-shadow:var(--sombra);z-index:6;transform-origin:20% 100%}
+#capas h2{font:600 17px/1.2 var(--num)}
+#capas .tit{display:flex;align-items:center;justify-content:space-between}
+#capasX{position:relative;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--campo);color:var(--tinta);display:grid;place-items:center}
+#capasX::after{content:"";position:absolute;inset:-6px}
+#capasX svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#capas input{margin:0}
+/* El marco de la elegida va por dentro de la casilla, así las tres quedan alineadas con el título */
+#capas .tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px -3px 16px}
+#capas .tipos label{position:relative;display:grid;text-align:center;line-height:1.3;color:var(--suave);cursor:pointer}
+#capas .tipos input{position:absolute;opacity:0;pointer-events:none}
+#capas .vista{display:block;aspect-ratio:5/4;margin-bottom:5px;border:3px solid transparent;border-radius:14px}
+#capas .vista>*{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px light-dark(#0002,#fff2)}
+#capas :checked+.vista{border-color:var(--crec);background:var(--papel)}
+#capas :checked+.vista>*{border-radius:9px;outline:2px solid var(--papel);outline-offset:-2px;box-shadow:none}
+#capas :focus-visible+.vista{outline:2px solid var(--tinta);outline-offset:1px}
+#capas .tipos b{font-weight:600}
+#capas :checked~b{color:var(--tinta)}
+#capas small{font-size:13px}
+#capas .t{fill:light-dark(#eeece6,#232b30)}#capas .r{fill:light-dark(#6fb7da,#1d5f85)}#capas .c{fill:none;stroke:light-dark(#fff,#55646e);stroke-width:2.2;stroke-linejoin:round}
+#capas .ver{margin-top:2px}
+#capas .ver label{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer}
+#capas .ver label+label{border-top:1px solid var(--linea)}
+#capas .ver input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:13px;background:light-dark(#b9c3c9,#48555e);cursor:pointer}
+#capas .ver input::before{content:"";display:block;width:22px;height:22px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3)}
+#capas .ver input:checked{background:var(--crec)}
+#capas .ver input:checked::before{transform:translateX(18px)}
 #sello{position:fixed;left:384px;top:16px;padding:5px 11px;border-radius:8px;background:color-mix(in srgb,var(--papel) 88%,transparent);font-size:13px;font-weight:500;z-index:2}
 #aviso{position:fixed;left:50%;top:50%;translate:-50% -50%;width:max-content;max-width:min(300px,84vw);padding:12px 18px;border-radius:14px;background:var(--tinta);color:var(--papel);box-shadow:var(--sombra);font-weight:500;text-align:center;z-index:7}
 .yo{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgb(0 0 0/.45)}
@@ -239,11 +249,14 @@ details li::before{content:"· "}
   body:has(.maplibregl-compact-show) #sello{display:none}
   .maplibregl-ctrl-attrib-button{left:0!important;right:auto!important;top:0;width:28px!important;height:28px!important}
   .maplibregl-ctrl-attrib-button::after{content:"";position:absolute;inset:-8px}
-  #capas{right:calc(66px + env(safe-area-inset-right,0px));top:calc(68px + var(--arr));bottom:auto;width:min(300px,calc(100vw - 78px));transform-origin:100% 24px}
+  #capas{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(10px + var(--aba));width:auto;max-width:440px;margin-inline:auto;max-height:calc(100dvh - 20px - var(--arr) - var(--aba));border-radius:18px;transform-origin:50% 100%}
   #sello{left:42px;top:auto;bottom:calc(var(--baja,140px) + 10px);max-width:calc(100vw - 56px)}
 }
 @media(prefers-reduced-motion:no-preference){
   #top i u,#top i s{transition:width .15s linear}
   #capas{animation:abre .16s cubic-bezier(.2,.8,.3,1)}
+  #capas .ver input,#capas .ver input::before{transition:background-color .15s,transform .18s cubic-bezier(.2,.8,.3,1)}
   @keyframes abre{from{opacity:0;transform:scale(.94)}}
+  @media(max-width:859px){#capas{animation:sube .26s cubic-bezier(.2,.85,.25,1)}}
+  @keyframes sube{from{opacity:0;transform:translateY(40px)}}
 }

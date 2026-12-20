@@ -1,8 +1,8 @@
-# Inundaciones en Asunción
+# Inundaciones Gran Asunción
 
 **Ver el mapa: <https://ltp22.github.io/inundacionesasuncion/>**
 
-Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
+Mapa interactivo de la crecida del río Paraguay en Asunción y las ciudades vecinas, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
 
 > **No es un mapa oficial.** Es una estimación con un error de alrededor de 1 m de altura. Sirve para comparar barrios y niveles, no para decidir sobre una casa. Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.
 >
@@ -51,7 +51,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `index.html`, `estilo.css`, `mapa.js` | La página |
 | `capas/niveles.png` | Nivel del río con el que se inunda cada punto |
 | `capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
-| `capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros |
+| `capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros. Donde el suelo estaba seco y sin cambios, suma el detalle de 2 m de la foto del 6 de noviembre |
 | `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
 | `datos/niveles.json` | Totales por nivel |
 | `datos/nivel.js` | Nivel diario del río. Se escribe solo |

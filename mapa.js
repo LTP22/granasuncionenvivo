@@ -14,7 +14,7 @@ const CUANDO = ATRASO <= 0 ? 'hoy' : ATRASO === 1 ? 'ayer' : `el ${dm(U)}`, DEL 
 const PREV = diaDe(PRONOSTICO.fecha) > U && ATRASO + U <= diaDe(PRONOSTICO.fecha) ? {...PRONOSTICO, i: diaDe(PRONOSTICO.fecha)} : null;   // un pronóstico vencido no se muestra
 const FOTO = diaDe('2026-12-19');                              // día de la última pasada del satélite
 // Fotos de fondo: carpeta, último nivel de detalle, qué tanto se pinta el agua encima y qué dice el cartel
-const FOTOS = {antes: {z: 15, agua: .52, dice: 'Foto del 6/11, antes de la crecida'}, crecida: {z: 13, agua: .26, dice: 'Foto del 13/12, con el río en 6,63 m'}};
+const FOTOS = {antes: {z: 15, agua: .52, dice: 'Foto del 6/11, antes de la crecida'}, crecida: {z: 15, agua: .26, dice: 'Foto del 13/12, con el río en 6,63 m. Detalle de calles y techos: 6/11'}};
 const $ = id => document.getElementById(id);
 const raiz = document.documentElement;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -90,7 +90,7 @@ const map = new maplibregl.Map({
     osm: {type: 'vector', tiles: ['osm://{z}/{x}/{y}'], minzoom: 8, maxzoom: 14, bounds: [O - .02, S - .02, E + .02, N + .02], attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenMapTiles · Copernicus'},
     barrios: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
     ...Object.fromEntries(Object.entries(FOTOS).map(([f, {z}]) => [f, {type: 'raster', tiles: [new URL(`capas/foto-${f}/`, location.href).href + '{z}/{x}/{y}.webp'], tileSize: devicePixelRatio >= 1.5 ? 256 : 512, minzoom: 9, maxzoom: z, bounds: [O, S, E, N],
-      attribution: f === 'antes' ? 'Foto: <a href="https://www.gov.br/inpe/">CBERS-4A, INPE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>' : ''}]))
+      attribution: 'Foto: <a href="https://www.gov.br/inpe/">CBERS-4A, INPE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>'}]))
   }, layers: capas().filter(c => c.type !== 'symbol')}
 });
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
@@ -476,6 +476,7 @@ document.querySelectorAll('[name=fondo]').forEach(r => r.onchange = aplicarCapas
 let cierra = false;
 const abrirCapas = a => { $('capas').hidden = !a; $('bCapas').setAttribute('aria-expanded', a); if (a && chico.matches) plegar(false) };
 $('bCapas').onclick = () => abrirCapas($('capas').hidden);
+$('capasX').onclick = () => { abrirCapas(false); $('bCapas').focus({preventScroll: true}) };
 addEventListener('pointerdown', e => { cierra = !$('capas').hidden && !e.target.closest('#capas,#bCapas'); if (cierra) abrirCapas(false) }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('capas').hidden) { abrirCapas(false); $('bCapas').focus() } });
 

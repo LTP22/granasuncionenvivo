@@ -2,11 +2,14 @@
 
 - antes: CBERS-4A, cámara WPM, del 6 de noviembre de 2026. La banda pancromática, de 2 m, le da el detalle
   a las de color, de 8 m. El color y la posición se ajustan con Sentinel-2 del 13 de noviembre.
-- crecida: Sentinel-2 del 13 de diciembre de 2026, de 10 m, con el río en 6,63 m.
+- crecida: Sentinel-2 del 13 de diciembre de 2026, de 10 m, con el río en 6,63 m. Es la única pasada despejada
+  de la crecida. Donde el terreno está seco y no cambió, lleva el detalle de 2 m de la foto de noviembre.
+  Donde hay agua o algo cambió, queda con sus 10 m, para no mostrar algo que ese día ya no estaba así.
 
 CBERS-4A es del INPE de Brasil, con licencia CC BY 4.0. Se lee de la copia abierta en Amazon, solo el recorte del mapa.
 
-Uso: python 12_foto.py <datos> <salida> [antes|crecida]
+Uso: python 12_foto.py <datos> <salida> [antes|crecida [x,y]]
+Con x,y arma solo el grupo que tiene ese cuadro del nivel 15, para probar.
 """
 import json
 import math
@@ -31,6 +34,8 @@ COL, FIL, ANCHO, ALTO = 28213, 10669, 18232, 24443            # el marco del map
 T = 512                                                       # lado de cada cuadro, en píxeles
 R = 20037508.342789244
 CORRER = {0: (1.6, -7.8), 1: (1.2, -4.5), 2: (1.3, -5.2), 3: (2.3, -4.8)}   # m al este y al norte, medidos contra Sentinel-2
+LUZ = {'seco': ((.016, .024, .026), (5.1, 5.2, 5.9), .82),       # negro y brillo de rojo, verde y azul, y contraste
+       'agua': ((.003, .000, .005), (5.0, 5.2, 5.8), .78)}     # el agua de la crecida es oscura: se aclara para que se lea
 GRUPO = 3                                                     # cuadros por lado que procesa cada tarea
 
 
@@ -73,12 +78,13 @@ def cuadros(z):
     return int(g(O)), int(g(E)), int(f(N)), int(f(S))
 
 
-def tono(r):
+def tono(r, cual='seco'):
     """De reflectancia a color de pantalla: aclara las sombras sin quemar los techos."""
-    r = np.clip(r - np.array([.016, .024, .026], 'f4')[:, None, None], 0, None)
-    v = 1 - np.exp(-r * np.array([5.1, 5.2, 5.9], 'f4')[:, None, None])
+    negro, brillo, contraste = LUZ[cual]
+    r = np.clip(r - np.array(negro, 'f4')[:, None, None], 0, None)
+    v = 1 - np.exp(-r * np.array(brillo, 'f4')[:, None, None])
     g = v.mean(0)
-    return np.clip(g + (v - g) * .98, 0, 1) ** .82
+    return np.clip(g + (v - g) * .98, 0, 1) ** contraste
 
 
 def guardar(a, d, z, x, y, q):
@@ -119,8 +125,8 @@ def calibrar(d, s2):
     return r
 
 
-def grupo_antes(a):
-    d, sal, z, gx, gy, n, recta, q = a
+def grupo(a):
+    cual, d, sal, z, gx, gy, n, recta, q = a
     M = 24
     t, lado = marco(z, gx, gy, n, M), n * T + 2 * M
 
@@ -139,11 +145,20 @@ def grupo_antes(a):
     pan = llevar(0, Resampling.cubic)
     if pan is None:
         return 0, None
-    color = np.stack([np.polyval(recta[str(b)], llevar(b, Resampling.cubic_spline)) for b in (3, 2, 1)])
-    base = nd.gaussian_filter(pan, 2.3)                        # lo que la cámara de 8 m ya vio
+    if cual == 'antes':
+        color, k, radio = np.stack([np.polyval(recta[str(b)], llevar(b, Resampling.cubic_spline)) for b in (3, 2, 1)]), 1, 2.3
+    else:
+        s, radio = np.load(d + '/crecida.npy', mmap_mode='r'), 2.9
+        g = np.zeros((5, lado, lado), 'f4')
+        reproject(np.asarray(s), g, src_transform=from_bounds(O, S, E, N, s.shape[2], s.shape[1]), src_crs='EPSG:4326', dst_transform=t, dst_crs='EPSG:3857', resampling=Resampling.cubic_spline)
+        color, k, seco = g[:3], np.clip(g[3], 0, 1), np.clip(g[4], 0, 1)
+    base = nd.gaussian_filter(pan, radio)                      # lo que la cámara de color ya vio
     fino = pan / np.maximum(base, 1)
     fino += .35 * (fino - nd.gaussian_filter(fino, 1.1))       # un poco de nitidez
-    im = tono(color * np.clip(fino, .45, 1.9))
+    color = color * (1 + (np.clip(fino, .45, 1.9) - 1) * k)
+    im = tono(color)
+    if cual == 'crecida':
+        im = im * seco + tono(color, 'agua') * (1 - seco)
     im = a_bytes(im[:, M:-M, M:-M], (fuera(t, lado, lado) | (pan <= 0))[M:-M, M:-M])
     peso = sum(guardar(im[j * T:j * T + T, i * T:i * T + T], sal, z, gx + i, gy + j, q) for j in range(n) for i in range(n))
     return peso, (gx, gy, im.reshape(n * T // 2, 2, n * T // 2, 2, 3).mean((1, 3)).astype('u1'))
@@ -163,20 +178,46 @@ def piramide(im, sal, z, x0, y0, q, zmin):
         z, x0, y0 = z - 1, x0 // 2, y0 // 2
 
 
-def antes(datos, salida, q=58, z=15, solo=None):
-    d, sal = datos + '/wpm', salida + '/capas/foto-antes'
+def igualar(datos, d):
+    """Deja en <datos>/wpm/crecida.npy el color del 13/12, llevado al tono del 13/11, dónde vale el detalle de 2 m y qué está seco (0 a 1)."""
+    x, y = ((np.load(f'{datos}/s1/s2_2026{f}.npy') - 1000) / 1e4 for f in ('1213', '1113'))        # B11, B03, B04, B02
+    y, x = np.clip(y, .001, None), np.clip(x, .001, None)
+    seco = (x[0] > .14) & (y[0] > .14)
+    for i in range(4):
+        u, v = (np.percentile(m[i][seco][::7], [5, 25, 50, 75, 95]) for m in (x, y))
+        a, b = np.polyfit(u, v, 1)
+        print('tono', i, round(a, 3), round(b, 4), flush=True)
+        if i:
+            x[i] = np.clip(a * x[i] + b, .001, None)
+        else:
+            infra = np.clip(a * x[0] + b, .001, None)          # el infrarrojo sin corregir sirve para reconocer el agua
+    suave = lambda m: np.log(nd.gaussian_filter(m, 1))
+    cambio = np.maximum(abs(suave(x[1] + x[2]) - suave(y[1] + y[2])), abs(suave(infra) - suave(y[0])) * .8)
+    paso = lambda m, a, b: np.clip((m - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((m - a) / (b - a), 0, 1))
+    k = nd.gaussian_filter(np.minimum(paso(nd.minimum_filter(x[0], 3), .07, .13), 1 - paso(cambio, .28, .6)), 1.2)
+    seco = nd.gaussian_filter(paso(x[0], .05, .14), 1)
+    v = x[[2, 1, 3]]
+    v += .6 * (1 - k) * (v - np.stack([nd.gaussian_filter(m, 1.2) for m in v]))     # nitidez solo donde no hay detalle
+    np.save(d + '/crecida.npy', np.concatenate([v, k[None], seco[None]]).astype('f4'))
+    print('con detalle de 2 m:', round(float((k > .5).mean()) * 100), '% de la foto', flush=True)
+
+
+def foto(cual, datos, salida, q, z=15, solo=None):
+    d, sal, recta = datos + '/wpm', f'{salida}/capas/foto-{cual}', None
     bajar(d)
-    recta = {str(k): v for k, v in calibrar(d, np.load(datos + '/s1/s2_20261113.npy', mmap_mode='r')).items()}
-    print('rectas', recta, flush=True)
+    if cual == 'antes':
+        recta = {str(k): v for k, v in calibrar(d, np.load(datos + '/s1/s2_20261113.npy', mmap_mode='r')).items()}
+    else:
+        igualar(datos, d)
     xa, xb, ya, yb = cuadros(z)
     xa, ya = xa // 2 * 2, ya // 2 * 2                          # para que el nivel siguiente empiece en un cuadro entero
-    tareas = [(d, sal, z, x, y, GRUPO, recta, q) for x in range(xa, xb + 1, GRUPO) for y in range(ya, yb + 1, GRUPO)]
+    tareas = [(cual, d, sal, z, x, y, GRUPO, recta, q) for x in range(xa, xb + 1, GRUPO) for y in range(ya, yb + 1, GRUPO)]
     if solo:
-        tareas = [t for t in tareas if t[3] <= solo[0] < t[3] + GRUPO and t[4] <= solo[1] < t[4] + GRUPO]
+        tareas = [t for t in tareas if t[4] <= solo[0] < t[4] + GRUPO and t[5] <= solo[1] < t[5] + GRUPO]
     nx, ny = (math.ceil((xb + 1 - xa) / GRUPO) * GRUPO + 1) // 2, (math.ceil((yb + 1 - ya) / GRUPO) * GRUPO + 1) // 2
     media, peso = np.zeros((ny * T, nx * T, 3), 'u1'), 0
     with ProcessPoolExecutor(5) as ex:
-        for p, r in ex.map(grupo_antes, tareas):
+        for p, r in ex.map(grupo, tareas):
             peso += p
             if r:
                 x, y, im = r
@@ -184,27 +225,13 @@ def antes(datos, salida, q=58, z=15, solo=None):
                 media[fy:fy + len(im), fx:fx + im.shape[1]] = im
     if not solo:
         peso += piramide(media, sal, z - 1, xa // 2, ya // 2, q + 6, 9)
-    print('antes', round(peso / 1e6, 1), 'MB', flush=True)
-
-
-def crecida(datos, salida, q=78, z=13):
-    s = np.load(datos + '/s1/s2_20261213.npy', mmap_mode='r')
-    xa, xb, ya, yb = cuadros(z)
-    t, h, w = marco(z, xa, ya), (yb + 1 - ya) * T, (xb + 1 - xa) * T
-    o = np.zeros((3, h, w), 'f4')
-    for k, i in enumerate((2, 1, 3)):
-        reproject(np.asarray(s[i], 'f4'), o[k], src_transform=from_bounds(O, S, E, N, s.shape[2], s.shape[1]), src_crs='EPSG:4326',
-                  dst_transform=t, dst_crs='EPSG:3857', resampling=Resampling.cubic, num_threads=4)
-    o = (o - 1000) / 1e4
-    o += .6 * (o - np.stack([nd.gaussian_filter(c, 1.2) for c in o]))
-    im = tono(o)
-    print('crecida', round(piramide(a_bytes(im, fuera(t, h, w)), salida + '/capas/foto-crecida', z, xa, ya, q, 9) / 1e6, 1), 'MB', flush=True)
+    print(cual, round(peso / 1e6, 1), 'MB', flush=True)
 
 
 if __name__ == '__main__':
     t0, cual = time.time(), sys.argv[3] if len(sys.argv) > 3 else ''
-    if cual != 'antes':
-        crecida(sys.argv[1], sys.argv[2])
-    if cual != 'crecida':
-        antes(sys.argv[1], sys.argv[2], solo=tuple(map(int, sys.argv[4].split(','))) if len(sys.argv) > 4 else None)
+    solo = tuple(map(int, sys.argv[4].split(','))) if len(sys.argv) > 4 else None
+    for c in ('crecida', 'antes'):
+        if cual in ('', c):
+            foto(c, sys.argv[1], sys.argv[2], 58, solo=solo)
     print(round(time.time() - t0), 's')
