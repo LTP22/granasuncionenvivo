@@ -15,6 +15,7 @@ La licencia MIT cubre el código. Estos datos conservan las condiciones de quien
 | Pronóstico del río, en `datos/lugares.js` | [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/), citada por La Nación | Se cita la fuente |
 | Refugios, en `datos/lugares.js`, y puntos de salud y donación, en `datos/ayuda.js` | [Portal Municipal de Emergencia](https://emergencia.asuncion.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con la Municipalidad |
 | Reportes, en `datos/lugares.js` | El medio que figura en cada uno, con su enlace | Resumidos con palabras propias |
+| Reportes de vecinos, en el servicio de `reportes/` | Cada persona que reporta, sin nombre | Acepta que su foto se publique en este mapa. No están en el repositorio ni bajo la licencia MIT |
 
 `capas/niveles.png` y `datos/barrios.json` usan edificios de OpenStreetMap para repartir los hogares y corregir la altura, así que también llevan su cita.
 

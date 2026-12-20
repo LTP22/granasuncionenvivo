@@ -1,4 +1,4 @@
-# Inundaciones Gran Asunción
+# Gran Asunción en Vivo: inundaciones
 
 **Ver el mapa: <https://ltp22.github.io/inundacionesasuncion/>**
 
@@ -16,14 +16,18 @@ Mapa interactivo de la crecida del río Paraguay en Asunción y las ciudades vec
 - Cambiar el mapa por una foto satelital de antes de la crecida o del 13 de diciembre, con el botón *Capas*.
 - Ver tu ubicación. Se usa en el momento: la página no la guarda ni la manda a ningún lado.
 - Recorrer las crecidas históricas, año por año desde 1904. El mapa muestra hasta dónde llegaría hoy ese nivel, no lo que pasó entonces: la ciudad era otra.
-- Ver el gráfico del nivel del río, con el registro diario para descargar en CSV, y la crecida día por día desde noviembre.
-- Encontrar refugios, atención de salud, puntos de donación y teléfonos en *Más información*. Cada parte tiene su enlace para compartir: `#refugios`, `#ayuda`, `#donar` y `#proyecto`.
-- Ver las novedades y los reportes con su fuente, y los edificios en 3D.
+- Ver los datos en pantalla completa, en cuatro apartados con enlace propio:
+  - *Novedades* (`#novedades`): noticias y lugares afectados con su fuente, y reportes de vecinos.
+  - *Gráficos* (`#graficos`): nivel del río, máximo de cada año y registro diario para descargar en CSV.
+  - *Barrios* (`#barrios`): hogares alcanzados en cada barrio según el nivel del río.
+  - *Emergencias* (`#emergencias`): teléfonos, refugios, atención de salud y puntos de donación.
+- Reportar cómo está tu zona con tu ubicación y una foto, sin datos personales. Nada se publica hasta que una persona analiza el reporte y lo autoriza.
+- Ver la crecida día por día desde noviembre, y los edificios en 3D.
 - Elegir entre tema claro, oscuro o automático.
 
 En el teléfono, el panel de abajo se arrastra con el dedo para ver más mapa o más datos.
 
-El nivel del río se actualiza solo, todos los días. Los reportes son del 20 de diciembre de 2026; las zonas vistas por satélite y los refugios, del 19. Los puntos de ayuda salen del portal municipal, al 20 de diciembre, y pueden cambiar.
+El nivel del río se actualiza solo, todos los días. Las novedades y los lugares afectados son del 20 de diciembre de 2026; las zonas vistas por satélite y los refugios, del 19. Los puntos de ayuda salen del portal municipal, al 20 de diciembre, y pueden cambiar.
 
 ## Cómo abrirlo
 
@@ -64,7 +68,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
-| `datos/reportes.js`, `reportes/` | Reportes con foto de vecinos: dirección del servicio y su código. Están apagados hasta [activarlos](reportes/README.md) |
+| `datos/reportes.js`, `reportes/` | Reportes de vecinos: dirección del servicio y su código. [Cómo se revisan y qué se guarda](reportes/README.md) |
 | `calculo/` | Programas que calculan hasta dónde llega el agua |
 | `.github/workflows/nivel.yml` | Tarea que actualiza el nivel del río |
 
@@ -106,7 +110,7 @@ OpenStreetMap cambia todos los días, así que el resultado puede variar un poco
 
 ## Aportes
 
-Si tu cuadra aparece seca y está bajo agua, o al revés, abrí un *issue* con el lugar, la fecha y, si podés, un enlace o una foto. Es lo que más ayuda a corregir la estimación.
+Si tu cuadra aparece seca y está bajo agua, o al revés, mandá un reporte con el botón *Reportar* del mapa. Para errores de la página o ideas, abrí un *issue*. Los reportes son lo que más ayuda a corregir la estimación.
 
 ## Licencia y créditos
 
