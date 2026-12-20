@@ -1,7 +1,7 @@
 'use strict';
 {
 // ---------- Constantes ----------
-const RECORD = 9.01, MIN = 4, REAL = 10, MAX = 30, ALTO = 150;   // desde REAL el nivel es improbable; ALTO es el tope de la capa de niveles
+const RECORD = 9.01, MIN = 2, REAL = 10, MAX = 30, ALTO = 150;   // desde REAL el nivel es improbable; ALTO es el tope de la capa de niveles
 const O = -57.78, E = -57.42, N = -25.06, S = -25.50;          // marco de los datos
 // NIVEL viene de datos/nivel.js, que se actualiza solo todos los días. Un día sin dato es null
 const DIA0 = Date.parse(NIVEL.desde + 'T00:00Z'), MEDIDO = NIVEL.valores, U = MEDIDO.length - 1;
@@ -13,8 +13,17 @@ const ATRASO = diaDe(new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Asunci
 const CUANDO = ATRASO <= 0 ? 'hoy' : ATRASO === 1 ? 'ayer' : `el ${dm(U)}`, DEL = CUANDO.startsWith('el') ? 'd' + CUANDO : 'de ' + CUANDO;
 const PREV = diaDe(PRONOSTICO.fecha) > U && ATRASO + U <= diaDe(PRONOSTICO.fecha) ? {...PRONOSTICO, i: diaDe(PRONOSTICO.fecha)} : null;   // un pronóstico vencido no se muestra
 const FOTO = diaDe('2026-12-19');                              // día de la última pasada del satélite
+const INI = Math.max(0, diaDe('2026-11-01'));                  // desde acá se cuenta la crecida
+const NORMAL = HISTORIA.normal;                                // promedio de todos los días desde 1904
+// Máximo de cada año. Los ya cerrados están en datos/historia.js; los otros salen de la serie diaria
+const ANIOS = (() => {
+  const a = HISTORIA.maximos.map(([y, n, f]) => ({y, n, f})), ult = a.at(-1).y, m = new Map();
+  MEDIDO.forEach((v, i) => { const d = new Date(DIA0 + i * 864e5), y = d.getUTCFullYear(); if (v !== null && y > ult && !(m.get(y)?.n >= v)) m.set(y, {y, n: v, f: d.toISOString().slice(5, 10)}) });
+  return [...a, ...m.values()];
+})();
 // Fotos de fondo: carpeta, último nivel de detalle, qué tanto se pinta el agua encima y qué dice el cartel
 const FOTOS = {antes: {z: 15, agua: .52, dice: 'Foto del 6/11, antes de la crecida'}, crecida: {z: 15, agua: .26, dice: 'Foto del 13/12, con el río en 6,63 m. Detalle de calles y techos: 6/11'}};
+const V = new URL(document.currentScript.src).search;          // misma versión que la página: los datos no se mezclan con los guardados de antes
 const $ = id => document.getElementById(id);
 const raiz = document.documentElement;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,7 +37,7 @@ const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const fecha = i => { const d = new Date(DIA0 + i * 864e5); return `${d.getUTCDate()} de ${MES[d.getUTCMonth()]}` };
 
-let nivel = HOY, dia = null, foto = '', resumen = null, barrios = [], lugares = [];
+let nivel = HOY, dia = null, anio = null, foto = '', resumen = null, barrios = [], lugares = [];
 
 // ---------- Tema ----------
 const oscuro = () => raiz.dataset.theme ? raiz.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
@@ -206,25 +215,25 @@ const enCurva = (a, l, paso) => { const x = (l - MIN) / paso, i = Math.min(a.len
 // Valor de una tabla del resumen a cualquier nivel: cada 5 cm hasta 10 m, cada metro desde ahí
 const valor = (k, l) => l <= REAL ? enCurva(resumen[k], l, resumen.paso) : enCurva(resumen.alto[k], l - REAL + MIN, 1);
 const enBarrio = (b, l) => l <= REAL || !b.f ? enCurva(b.c, Math.min(l, REAL), .1) : enCurva(b.f, l - REAL + MIN, 1);
-const estado = l => l > REAL && l !== ULTIMO ? 'Este nivel es improbable. El récord es de 9,01 m, en 1983.' : l > 9.01 ? 'Más que el récord de 1983, que fue de 9,01 m.' : l >= 9.005 ? 'El máximo registrado, el 29 de mayo de 1983.' : PREV && l === PREV.nivel && l !== ULTIMO ? `Pronóstico del ${PREV.emitido}. El margen va de ${f2(PREV.min)} a ${f2(PREV.max)} m.` : l >= 8 ? 'Nivel de desastre: 8 m o más.' : l >= 5.5 ? 'Nivel crítico: desde 5,50 m.' : l >= 4.5 ? 'Nivel de alerta: desde 4,50 m.' : l >= MIN ? 'Por debajo del nivel de alerta.' : 'Por debajo del nivel de alerta. El mapa muestra 4 m, su mínimo.';
+const estado = l => l > REAL && l !== ULTIMO ? 'Este nivel es improbable. El récord es de 9,01 m, en 1983.' : l > 9.01 ? 'Más que el récord de 1983, que fue de 9,01 m.' : l >= 9.005 ? 'El máximo registrado, el 29 de mayo de 1983.' : PREV && l === PREV.nivel && l !== ULTIMO ? `Pronóstico del ${PREV.emitido}. El margen va de ${f2(PREV.min)} a ${f2(PREV.max)} m.` : l >= 8 ? 'Nivel de desastre: 8 m o más.' : l >= 5.5 ? 'Nivel crítico: desde 5,50 m.' : l >= 4.5 ? 'Nivel de alerta: desde 4,50 m.' : l === NORMAL ? 'Es lo normal: el promedio de todos los días desde 1904.' : l >= MIN ? 'Por debajo del nivel de alerta.' : `Por debajo del nivel de alerta. El mapa muestra ${MIN} m, su mínimo.`;
 let pedido = 0;
-function poner(l, d = null) {
-  l = Math.min(MAX, Math.max(MIN, l)); nivel = l === HOY ? l : l > REAL ? Math.round(l * 10) / 10 : Math.round(l * 100) / 100; dia = d;
+function poner(l, d = null, a = null) {
+  l = Math.min(MAX, Math.max(MIN, l)); nivel = l === HOY ? l : l > REAL ? Math.round(l * 10) / 10 : Math.round(l * 100) / 100; dia = d; anio = a;
   map.triggerRepaint();
   if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; leer() });
 }
 const metros = l => l > REAL ? l.toFixed(1).replace('.', ',') : f2(l);
-const leido = () => nivel === HOY && dia === null ? ULTIMO : dia !== null && SERIE[dia] < MIN ? SERIE[dia] : nivel;   // lo que midió el río, aunque el mapa no baje de MIN
-const corto2 = l => l > REAL && l !== ULTIMO ? 'Nivel improbable.' : l > RECORD + .004 ? 'Más que el récord de 1983.' : l >= RECORD - .004 ? 'El récord, de 1983.' : PREV && l === PREV.nivel ? `Es lo previsto para el ${dm(PREV.i)}.` : l >= 8 ? 'Nivel de desastre.' : l >= 5.5 ? 'Nivel crítico.' : l >= 4.5 ? 'Nivel de alerta.' : 'Sin alerta.';
+const leido = () => nivel === HOY && dia === null ? ULTIMO : dia !== null && SERIE[dia] < MIN ? SERIE[dia] : anio !== null && ANIOS[anio].n < MIN ? ANIOS[anio].n : nivel;   // lo que midió el río, aunque el mapa no baje de MIN
+const corto2 = l => l > REAL && l !== ULTIMO ? 'Nivel improbable.' : l > RECORD + .004 ? 'Más que el récord de 1983.' : l >= RECORD - .004 ? 'El récord, de 1983.' : PREV && l === PREV.nivel ? `Es lo previsto para el ${dm(PREV.i)}.` : l >= 8 ? 'Nivel de desastre.' : l >= 5.5 ? 'Nivel crítico.' : l >= 4.5 ? 'Nivel de alerta.' : l === NORMAL ? 'Es lo normal.' : 'Sin alerta.';
 function leer() {
   const real = leido(), t = metros(real), sube = nivel > HOY + .004;
   document.body.classList.toggle('sube', sube); document.body.classList.toggle('improbable', nivel > REAL && nivel !== HOY);
   $('nivel').textContent = t + ' m'; $('manoN').textContent = t;
-  $('cuando').textContent = dia !== null ? MEDIDO[dia] === null ? `El ${fecha(dia)}, sin dato, serían unos` : `El ${fecha(dia)} el río estaba en` : nivel === HOY ? ATRASO <= 0 ? `Hoy, ${fecha(U)}, el río está en` : ATRASO === 1 ? `Ayer, ${fecha(U)}, el río estaba en` : `Último dato, ${fecha(U)}: el río estaba en` : sube ? 'Si el río subiera a' : 'Con el río en';
+  $('cuando').textContent = anio !== null ? `El ${fechaAnio(anio)} de ${ANIOS[anio].y} el río llegó a` : dia !== null ? MEDIDO[dia] === null ? `El ${fecha(dia)}, sin dato, serían unos` : `El ${fecha(dia)} el río estaba en` : nivel === HOY ? ATRASO <= 0 ? `Hoy, ${fecha(U)}, el río está en` : ATRASO === 1 ? `Ayer, ${fecha(U)}, el río estaba en` : `Último dato, ${fecha(U)}: el río estaba en` : sube ? 'Si el río subiera a' : 'Con el río en';
   $('estado').textContent = estado(real);
-  const movido = nivel !== HOY || dia !== null;                // lo que sigue es para la hoja del teléfono
+  const movido = nivel !== HOY || dia !== null || anio !== null;                // lo que sigue es para la hoja del teléfono
   document.body.classList.toggle('movido', movido); $('volver').hidden = !movido; $('volver').textContent = ATRASO <= 0 ? 'Hoy' : 'Volver';
-  $('breve').textContent = movido ? `${dia !== null ? `El ${fecha(dia)}.` : sube ? 'Si el río subiera.' : 'Si el río bajara.'} ${corto2(real)}` : `${ATRASO <= 0 ? 'Hoy' : ATRASO === 1 ? 'Ayer' : 'Último dato'}, ${fecha(U)}. ${corto2(real)}`;
+  $('breve').textContent = movido ? `${anio !== null ? `Máximo de ${ANIOS[anio].y}.` : dia !== null ? `El ${fecha(dia)}.` : sube ? 'Si el río subiera.' : nivel === NORMAL ? 'Promedio desde 1904.' : 'Si el río bajara.'} ${corto2(real)}` : `${ATRASO <= 0 ? 'Hoy' : ATRASO === 1 ? 'Ayer' : 'Último dato'}, ${fecha(U)}. ${corto2(real)}`;
   const alto = alturaDe(nivel) * 100;
   tabla.style.setProperty('--p', alto + '%');
   $('tabla').setAttribute('aria-valuenow', nivel); $('tabla').setAttribute('aria-valuetext', `${t} metros. ${estado(real)}`);
@@ -232,7 +241,7 @@ function leer() {
   $('claveMas').style.opacity = sube ? 1 : .45;
   const alturaPx = $('tabla').clientHeight;
   if (!chico.matches) for (const s of $('marcas').children) s.style.visibility = Math.abs(alturaDe(+s.dataset.l) - alturaDe(nivel)) * alturaPx < 30 ? 'hidden' : '';   // no tapar la lectura
-  lineaSerie();
+  lineaSerie(); leerHistoria();
   if (!resumen) return;
   for (const [k, id, dec] of [['hogares', 'Hog', 0], ['km2', 'Km', 1], ['edificios', 'Ed', 0]]) {
     const v = valor(k, nivel), h = valor(k, HOY), dif = v - h;
@@ -252,8 +261,8 @@ function ranking() {
 $('top').onclick = e => { const b = e.target.closest('[data-b]'); if (b) irBarrio(barrios.find(x => x.id === +b.dataset.b)) };
 
 // ---------- Regla ----------
-// Una sola regla con dos escalas: de 4 a 10 m, en detalle; de 10 a 30 m, comprimida
-const CORTE = .64;
+// Una sola regla con dos escalas: de 2 a 10 m, en detalle; de 10 a 30 m, comprimida
+const CORTE = .7;
 const alturaDe = l => l <= REAL ? (l - MIN) / (REAL - MIN) * CORTE : CORTE + (l - REAL) / (MAX - REAL) * (1 - CORTE);
 const nivelDe = a => a <= CORTE ? MIN + a / CORTE * (REAL - MIN) : REAL + (a - CORTE) / (1 - CORTE) * (MAX - REAL);
 const tabla = $('tabla');
@@ -269,7 +278,7 @@ function dibujarRegla() {
   for (let l = REAL; l < MAX; l++) s += `<rect x="${w - 9}" y="${y(l) - .5}" width="9" height="1.5"/>`;
   $('escala').setAttribute('viewBox', `0 0 ${w} ${h}`); $('escala').innerHTML = s;
   const puestas = [];                                          // por orden de importancia: la que no entra, no se pone
-  $('marcas').innerHTML = [[HOY, ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1)], [RECORD, 'Récord 1983'], ...(PREV ? [[PREV.nivel, 'Previsto']] : []), [5.5, 'Crítico'], [4.5, 'Alerta'], [20, 'Improbable']].filter(([l]) => puestas.every(p => Math.abs(p - y(l)) > 17) && puestas.push(y(l))).map(([l, t]) => `<span data-l="${l}" style="top:${y(l)}px"${l > REAL ? ' class="zona"' : ''}>${t}</span>`).join(''); leer();
+  $('marcas').innerHTML = [[HOY, ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1)], [RECORD, 'Récord 1983'], ...(PREV ? [[PREV.nivel, 'Previsto']] : []), [5.5, 'Crítico'], [4.5, 'Alerta'], [NORMAL, 'Normal'], [20, 'Improbable']].filter(([l]) => puestas.every(p => Math.abs(p - y(l)) > 17) && puestas.push(y(l))).map(([l, t]) => `<span data-l="${l}" style="top:${y(l)}px"${l > REAL ? ' class="zona"' : ''}>${t}</span>`).join(''); leer();
 }
 // En el teléfono la regla va acostada adentro de la hoja
 function dibujarAcostada() {
@@ -281,14 +290,14 @@ function dibujarAcostada() {
   $('escala').setAttribute('viewBox', `0 0 ${w} ${h}`); $('escala').innerHTML = s;
   const hoy = ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1), cerca = Math.abs(x(HOY) - x(RECORD)) < 90, puestas = [];
   // Hoy y el récord pueden quedar pegados: uno se escribe hacia cada lado
-  $('marcas').innerHTML = [[HOY, hoy, x(HOY) < 36 ? 'ini' : cerca ? HOY < RECORD ? 'fin' : 'ini' : 'medio'], [RECORD, 'Récord 1983', cerca ? HOY < RECORD ? 'ini' : 'fin' : 'medio'], [5.5, 'Crítico', 'medio'], [4.5, 'Alerta', 'medio']].filter(([l, t, k]) => {
+  $('marcas').innerHTML = [[HOY, hoy, x(HOY) < 36 ? 'ini' : cerca ? HOY < RECORD ? 'fin' : 'ini' : 'medio'], [RECORD, 'Récord 1983', cerca ? HOY < RECORD ? 'ini' : 'fin' : 'medio'], [NORMAL, 'Normal', x(NORMAL) < 26 ? 'ini' : 'medio'], [5.5, 'Crítico', 'medio'], [4.5, 'Alerta', 'medio']].filter(([l, t, k]) => {
     const n = t.length * 6.4 + 8, a = x(l) - (k === 'fin' ? n : k === 'medio' ? n / 2 : 0);
     return a > -4 && a + n < w + 8 && puestas.every(([p, q]) => a > q || a + n < p) && puestas.push([a, a + n]);
   }).map(([l, t, k]) => `<span class="${k}" style="left:${x(l)}px">${t}</span>`).join(''); leer();
 }
 const desdePunto = e => {
   const r = tabla.getBoundingClientRect(), a = chico.matches ? (e.clientX - r.left) / r.width : (r.bottom - e.clientY) / r.height;
-  let l = nivelDe(Math.min(1, Math.max(0, a))); for (const i of [HOY, PREV?.nivel ?? HOY, RECORD]) if (Math.abs(l - i) < (chico.matches ? .07 : .045)) l = i; return l;
+  let l = nivelDe(Math.min(1, Math.max(0, a))); for (const i of [HOY, PREV?.nivel ?? HOY, RECORD, NORMAL]) if (Math.abs(l - i) < (chico.matches ? .07 : .045)) l = i; return l;
 };
 const pasoEn = d => d > 0 ? nivel >= REAL ? 10 : 1 : nivel > REAL ? 10 : 1;   // 5 cm abajo de 10 m, medio metro arriba
 let arrastra = false;
@@ -304,7 +313,7 @@ tabla.addEventListener('keydown', e => {
 
 // ---------- Niveles de referencia y animación ----------
 let cuadro = 0;
-const frenar = () => { if (cuadro) cancelAnimationFrame(cuadro); cuadro = 0; $('play').textContent = 'Ver día a día' };
+const frenar = () => { if (cuadro) cancelAnimationFrame(cuadro); cuadro = 0; $('play').textContent = 'Ver día a día'; $('hPlay').textContent = 'Recorrer' };
 function deslizar(a, ms = 650) {
   frenar(); if (quieto) return poner(a);
   const de = nivel, t0 = performance.now();
@@ -312,12 +321,13 @@ function deslizar(a, ms = 650) {
   cuadro = requestAnimationFrame(paso);
 }
 $('pHoy').dataset.n = HOY; if (ATRASO > 0) $('pHoy').textContent = 'Último dato';
+$('pNormal').dataset.n = NORMAL; $('pNormal').textContent = `Normal, ${f2(NORMAL)} m`;
 if (PREV) { $('pPrev').dataset.n = PREV.nivel; $('pPrev').textContent = 'Previsto ' + dm(PREV.i) } else $('pPrev').remove();
 document.querySelectorAll('#presets [data-n]').forEach(b => b.onclick = () => deslizar(+b.dataset.n));
 $('volver').onclick = () => deslizar(HOY);
 $('play').onclick = () => {
   if (cuadro) return frenar();
-  const i0 = Math.max(0, SERIE.findIndex(v => v >= MIN)), t0 = performance.now(), ms = quieto ? 900 : Math.max(120, Math.min(520, 15000 / (U - i0 || 1)));
+  const i0 = Math.max(INI, SERIE.findIndex((v, i) => i >= INI && v >= MIN)), t0 = performance.now(), ms = quieto ? 900 : Math.max(120, Math.min(520, 15000 / (U - i0 || 1)));
   const paso = t => {
     const x = (t - t0) / ms, i = Math.min(SERIE.length - 1, i0 + Math.floor(x)), j = Math.min(SERIE.length - 1, i + 1), k = quieto ? 0 : x - Math.floor(x);
     const fin = i === SERIE.length - 1; poner(fin ? HOY : SERIE[i] + (SERIE[j] - SERIE[i]) * k, fin ? null : i);
@@ -327,44 +337,108 @@ $('play').onclick = () => {
 };
 
 // ---------- Gráfico del río ----------
-const G = {i: 4, d: 8, a: 16, b: 22};                          // márgenes
-let sx, sy;
-const largo = () => PREV ? PREV.i + .5 : U + Math.max(1, U * .03);   // días que entran a lo ancho
+const G = {i: 78, d: 8, a: 14, b: 24};                         // márgenes; a la izquierda van los nombres de las guías
+let sx, sy, tramo = 'crecida', t0s = INI;
+const largo = () => PREV ? PREV.i + .5 : U + Math.max(1, (U - t0s) * .03);   // último día que entra a lo ancho
+const mesCorto = i => { const d = new Date(DIA0 + i * 864e5); return `${d.getUTCDate()} ${MES[d.getUTCMonth()].slice(0, 3)}` };
+const GUIAS = [[RECORD, 'Récord 9,01'], [8, 'Desastre 8'], [5.5, 'Crítico 5,5'], [4.5, 'Alerta 4,5'], [NORMAL, `Normal ${f2(NORMAL).slice(0, -1)}`]];
 function dibujarSerie() {
-  const w = $('serie').clientWidth, h = $('serie').clientHeight, n = largo(); if (!w) return;
-  sx = i => G.i + i / n * (w - G.i - G.d); sy = v => h - G.b - v / 10 * (h - G.a - G.b);
-  const u = U, pts = SERIE.map((v, i) => `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-  const pico = SERIE.indexOf(Math.max(...SERIE)), pozo = SERIE.indexOf(Math.min(...SERIE.slice(0, pico + 1))), baja = SERIE[pico] - ULTIMO > .3;
-  const fin = PREV ? PREV.i : u, mesCorto = i => { const d = new Date(DIA0 + i * 864e5); return `${d.getUTCDate()} ${MES[d.getUTCMonth()].slice(0, 3)}` };
+  const w = $('serie').clientWidth, h = $('serie').clientHeight, n = largo(), u = U; if (!w) return;
+  t0s = tramo === 'crecida' ? INI : Math.max(0, U - tramo + 1);
+  const ver = SERIE.slice(t0s), piso = Math.min(0, Math.floor(Math.min(...ver))), techo = Math.max(9.6, ULTIMO + .5, (PREV?.max ?? 0) + .3);
+  sx = i => G.i + (i - t0s) / (n - t0s) * (w - G.i - G.d); sy = v => h - G.b - (v - piso) / (techo - piso) * (h - G.a - G.b);
+  const pts = ver.map((v, k) => `${sx(t0s + k).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+  const max = Math.max(...ver), pico = t0s + ver.indexOf(max), antes = ver.slice(0, pico - t0s + 1), pozo = t0s + antes.indexOf(Math.min(...antes)), baja = max - ULTIMO > .3;
   let ejes = '', ult = -99;
-  for (let i = 0; i <= u; i++) if (new Date(DIA0 + i * 864e5).getUTCDate() === 1 && sx(i) - ult > 48 && w - sx(i) > 78) { ejes += `<text x="${sx(i)}" y="${h - 4}" text-anchor="${i ? 'middle' : 'start'}">${mesCorto(i)}</text>`; ult = sx(i) }
-  $('serie').setAttribute('aria-label', `Nivel del río en Asunción del ${fecha(0)} al ${fecha(u)}: bajó a ${f2(SERIE[pozo])} metros el ${fecha(pozo)} y subió hasta ${f2(SERIE[pico])} el ${fecha(pico)}. El último dato es ${f2(ULTIMO)}.${PREV ? ` Se prevén ${f2(PREV.nivel)} metros para el ${fecha(PREV.i)}.` : ''}`);
-  $('serie').innerHTML = `<polygon points="${sx(0)},${sy(0)} ${pts} ${sx(u)},${sy(0)}" fill="var(--crec)" opacity=".2"/>
-    <line x1="${sx(0)}" x2="${w - G.d}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--linea)"/>
+  const marca = i => tramo === '15' ? (u - i) % 5 === 0 : new Date(DIA0 + i * 864e5).getUTCDate() === 1;
+  for (let i = t0s; i <= u; i++) if (marca(i) && sx(i) - ult > 46 && w - sx(i) > (PREV ? 62 : 24)) { ejes += `<text x="${sx(i)}" y="${h - 4}" text-anchor="middle">${mesCorto(i)}</text>`; ult = sx(i) }
+  $('serie').setAttribute('aria-label', `Nivel del río en Asunción del ${fecha(t0s)} al ${fecha(u)}: el mínimo fue de ${f2(SERIE[pozo])} metros, el ${fecha(pozo)}, y el máximo de ${f2(max)}, el ${fecha(pico)}. El último dato es ${f2(ULTIMO)}.${PREV ? ` Se prevén ${f2(PREV.nivel)} metros para el ${fecha(PREV.i)}.` : ''}`);
+  $('serie').innerHTML = `${GUIAS.map(([l, s]) => `<line class="guia" x1="${G.i}" x2="${w - G.d}" y1="${sy(l)}" y2="${sy(l)}"/><text class="eje" x="0" y="${sy(l) + 4.5}">${s}</text>`).join('')}
+    <polygon points="${sx(t0s)},${sy(piso)} ${pts} ${sx(u)},${sy(piso)}" fill="var(--crec)" opacity=".2"/>
+    <line x1="${G.i}" x2="${w - G.d}" y1="${sy(piso)}" y2="${sy(piso)}" stroke="var(--linea)"/>
     ${PREV ? `<line x1="${sx(PREV.i)}" x2="${sx(PREV.i)}" y1="${sy(PREV.min)}" y2="${sy(PREV.max)}" stroke="var(--mas)" stroke-width="7" opacity=".3" stroke-linecap="round"/>` : ''}
     <polyline points="${pts}" fill="none" stroke="var(--crec)" stroke-width="2.5" stroke-linejoin="round"/>
-    ${PREV ? `<line x1="${sx(u)}" y1="${sy(ULTIMO)}" x2="${sx(PREV.i)}" y2="${sy(PREV.nivel)}" stroke="var(--mas)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${sx(PREV.i)}" cy="${sy(PREV.nivel)}" r="4" fill="var(--mas)"/>` : ''}
-    ${ejes}<text x="${w - 2}" y="${h - 4}" text-anchor="end">${mesCorto(fin)}</text>
-    <text x="${sx(pozo)}" y="${sy(SERIE[pozo]) - 10}" text-anchor="middle">${f2(SERIE[pozo])} m</text>${baja ? `<text x="${sx(pico)}" y="${sy(SERIE[pico]) - 9}" text-anchor="middle">${f2(SERIE[pico])} m</text>` : ''}
-    <text class="f" x="${sx(u) - (baja ? 0 : 10)}" y="${sy(ULTIMO) + (baja ? 20 : -9)}" text-anchor="end">${CUANDO} ${f2(ULTIMO)} m</text>
-    <g id="cruz"><line id="cruzL" x1="${sx(0)}" x2="${w - G.d}" stroke="var(--tinta)" stroke-width="1.5" stroke-dasharray="2 3"/><circle id="cruzP" r="5" fill="var(--papel)" stroke="var(--tinta)" stroke-width="2.5"/></g>`;
+    ${PREV ? `<line x1="${sx(u)}" y1="${sy(ULTIMO)}" x2="${sx(PREV.i)}" y2="${sy(PREV.nivel)}" stroke="var(--mas)" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${sx(PREV.i)}" cy="${sy(PREV.nivel)}" r="4" fill="var(--mas)"/><text x="${w - 2}" y="${h - 4}" text-anchor="end">${mesCorto(PREV.i)}</text>` : ''}
+    ${ejes}${tramo !== '15' ? `<text x="${sx(pozo)}" y="${sy(SERIE[pozo]) + (sy(SERIE[pozo]) + 20 > h - G.b ? -9 : 17)}" text-anchor="middle">${f2(SERIE[pozo])} m</text>` : ''}${baja ? `<text x="${sx(pico)}" y="${sy(max) - 9}" text-anchor="middle">${f2(max)} m</text>` : ''}
+    <text class="f" x="${sx(u) - (baja ? 0 : 10)}" y="${sy(ULTIMO) + (baja ? 20 : -8)}" text-anchor="end">${f2(ULTIMO)} m</text>
+    <g id="cruz"><line id="cruzL" x1="${G.i}" x2="${w - G.d}" stroke="var(--tinta)" stroke-width="1.5" stroke-dasharray="2 3"/><circle id="cruzP" r="5" fill="var(--papel)" stroke="var(--tinta)" stroke-width="2.5"/></g>`;
   lineaSerie();
 }
 function lineaSerie() {
   if (!sx || !$('cruzL')) return;
-  const y = sy(Math.min(leido(), REAL)); $('cruzL').style.display = nivel > REAL ? 'none' : ''; $('cruzL').setAttribute('y1', y); $('cruzL').setAttribute('y2', y);
-  const i = dia ?? (nivel === HOY ? U : null); $('cruzP').style.display = i === null ? 'none' : '';
-  if (i !== null) { $('cruzP').setAttribute('cx', sx(i)); $('cruzP').setAttribute('cy', sy(SERIE[i])) }
+  const y = sy(Math.min(leido(), REAL)), i = dia ?? (nivel === HOY && anio === null ? U : null), va = i !== null && i >= t0s; $('cruzL').style.display = nivel > 9.6 ? 'none' : ''; $('cruzL').setAttribute('y1', y); $('cruzL').setAttribute('y2', y);
+  $('cruzP').style.display = va ? '' : 'none';
+  if (va) { $('cruzP').setAttribute('cx', sx(i)); $('cruzP').setAttribute('cy', sy(SERIE[i])) }
 }
 new ResizeObserver(dibujarSerie).observe($('serie'));
+document.querySelectorAll('[name=tramo]').forEach(r => r.onchange = () => { tramo = r.value; dibujarSerie() });
 {
   let baja = false;
-  const ir = e => { const r = $('serie').getBoundingClientRect(), i = Math.round((e.clientX - r.left - G.i) / (r.width - G.i - G.d) * largo()); frenar(); if (PREV && i > (U + PREV.i) / 2) poner(PREV.nivel); else { const j = Math.min(U, Math.max(0, i)); poner(j === U ? HOY : SERIE[j], j === U ? null : j) } };
+  const ir = e => { const r = $('serie').getBoundingClientRect(), i = Math.round(t0s + (e.clientX - r.left - G.i) / (r.width - G.i - G.d) * (largo() - t0s)); frenar(); if (PREV && i > (U + PREV.i) / 2) poner(PREV.nivel); else { const j = Math.min(U, Math.max(t0s, i)); poner(j === U ? HOY : SERIE[j], j === U ? null : j) } };
   let x0 = 0;
   $('serie').addEventListener('pointerdown', e => { x0 = e.clientX; baja = e.pointerType !== 'touch'; if (baja) ir(e) });
   $('serie').addEventListener('pointermove', e => { if (e.pointerType === 'touch' && Math.abs(e.clientX - x0) > 8) baja = true; if (baja) ir(e) });
   $('serie').addEventListener('click', ir);
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('serie').addEventListener(t, () => { baja = false });
+}
+{ // datos sueltos y registro diario
+  const cm = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v * 100))} cm`, m1 = v => f2(Math.abs(v)).slice(0, -1) + ' m', falta = RECORD - ULTIMO, sobre = ULTIMO - NORMAL;
+  $('rDia').textContent = cm(ULTIMO - SERIE[U - 1]); $('rDiaT').textContent = ATRASO <= 0 ? 'desde ayer' : `el ${dm(U)}`;
+  $('rRec').textContent = cm(Math.abs(falta)).slice(1); $('rRecT').textContent = falta >= 0 ? 'para el récord de 1983' : 'sobre el récord de 1983';
+  $('rNor').textContent = m1(sobre); $('rNorT').textContent = sobre >= 0 ? 'sobre lo normal' : 'bajo lo normal';
+  const filas = []; for (let i = U; i > Math.max(0, U - 30); i--) filas.push(`<tr><td>${mesCorto(i)}</td><td>${MEDIDO[i] === null ? 'Sin dato' : f2(MEDIDO[i]) + ' m'}</td><td>${MEDIDO[i] === null || MEDIDO[i - 1] === null ? '' : cm(MEDIDO[i] - MEDIDO[i - 1])}</td></tr>`);
+  $('registro').querySelector('tbody').innerHTML = filas.join('');
+  $('csv').onclick = () => {
+    const a = document.createElement('a'); a.download = 'nivel-rio-asuncion.csv';
+    a.href = URL.createObjectURL(new Blob(['fecha,nivel_m\n' + MEDIDO.map((v, i) => `${new Date(DIA0 + i * 864e5).toISOString().slice(0, 10)},${v ?? ''}`).join('\n') + '\n'], {type: 'text/csv'}));
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+}
+
+// ---------- Crecidas históricas: el mapa con el máximo de cada año ----------
+const fechaAnio = i => { const [m, d] = ANIOS[i].f.split('-'); return `${+d} de ${MES[m - 1]}` };
+let ax = null;
+const ponerAnio = i => { const a = ANIOS[i]; poner(a.n === ULTIMO && i === ANIOS.length - 1 ? HOY : a.n, null, i) };
+function dibujarAnios() {
+  const s = $('anios'), w = s.clientWidth, h = s.clientHeight; if (!w) return;
+  const n = ANIOS.length, lado = 46, p = (w - lado) / n, y = v => h - 20 - Math.max(0, v) / 9.6 * (h - 26), y0 = ANIOS[0].y; ax = {w, p};
+  let r = '', e = '';
+  ANIOS.forEach((a, i) => { r += `<rect data-i="${i}"${a.n >= 8 ? ' class="alto"' : ''} x="${(i * p + p * .12).toFixed(2)}" y="${y(a.n).toFixed(1)}" width="${(p * .76).toFixed(2)}" height="${Math.max(1, y(0) - y(a.n)).toFixed(1)}"/>` });
+  for (let k = Math.ceil(y0 / 20) * 20; k <= ANIOS.at(-1).y; k += 20) { const x = (k - y0 + .5) * p; if (x > 14 && x < w - lado) e += `<text x="${x}" y="${h - 4}" text-anchor="middle">${k}</text>` }
+  s.innerHTML = `${r}${[[8, '8 m'], [NORMAL, 'Normal']].map(([l, s]) => `<line class="guia" x1="0" x2="${w - lado + 2}" y1="${y(l)}" y2="${y(l)}"/><text x="${w}" y="${y(l) + 4.5}" text-anchor="end">${s}</text>`).join('')}${e}`;
+  s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-valuemin', y0); s.setAttribute('aria-valuemax', ANIOS.at(-1).y); leerHistoria();
+}
+function leerHistoria() {
+  if ($('historia').hidden) return;
+  $('anios').querySelector('.sel')?.classList.remove('sel');
+  if (anio === null) { $('hAnio').textContent = 'Crecidas históricas'; $('hDice').textContent = 'Tocá un año, o deslizá el dedo por el gráfico.'; return }
+  const a = ANIOS[anio], puesto = ANIOS.filter(x => x.n > a.n).length + 1, igual = a.n < 4.5 ? 'No llegó al nivel de alerta.' : a.n < 5.5 ? 'Nivel de alerta.' : a.n < 8 ? 'Nivel crítico.' : 'Nivel de desastre.';
+  $('anios').querySelector(`[data-i="${anio}"]`)?.classList.add('sel');
+  $('hAnio').innerHTML = `${a.y} <span>${f2(a.n)} m</span>`;
+  $('hDice').textContent = `${anio === ANIOS.length - 1 ? 'Lo más alto hasta ahora, el' : 'El'} ${fechaAnio(anio)}. ${puesto === 1 ? 'Es el récord.' : puesto <= 10 ? `La ${puesto}.ª más alta desde ${ANIOS[0].y}.` : igual}`;
+  $('anios').setAttribute('aria-valuenow', a.y); $('anios').setAttribute('aria-valuetext', `${a.y}: ${f2(a.n)} metros`);
+}
+new ResizeObserver(dibujarAnios).observe($('anios'));
+{
+  let baja = false;
+  const ir = e => { const r = $('anios').getBoundingClientRect(); frenar(); ponerAnio(Math.min(ANIOS.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / ax.p)))) };
+  $('anios').addEventListener('pointerdown', e => { baja = true; $('anios').setPointerCapture(e.pointerId); ir(e) });
+  $('anios').addEventListener('pointermove', e => { if (baja) ir(e) });
+  for (const t of ['pointerup', 'pointercancel']) $('anios').addEventListener(t, () => { baja = false });
+  $('anios').addEventListener('keydown', e => {
+    const n = ANIOS.length - 1, i = anio ?? n, a = {ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, PageUp: i + 10, PageDown: i - 10, Home: 0, End: n}[e.key];
+    if (a === undefined) return; e.preventDefault(); frenar(); ponerAnio(Math.min(n, Math.max(0, a)));
+  });
+  $('hPlay').onclick = () => {                                  // pasa rápido por los años comunes y se detiene en las crecidas grandes
+    if (cuadro) return frenar();
+    let i = anio === null || anio === ANIOS.length - 1 ? 0 : anio, t0 = performance.now(); const pausa = k => ANIOS[k].n >= 8 ? 1500 : quieto ? 400 : 150;
+    ponerAnio(i);
+    const paso = t => {
+      if (t - t0 >= pausa(i)) { i++; t0 = t; ponerAnio(i) }
+      if (i === ANIOS.length - 1) frenar(); else cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso); $('hPlay').textContent = 'Pausar';
+  };
 }
 
 // ---------- Barrios ----------
@@ -380,7 +454,7 @@ function irBarrio(b) {
   map.once('moveend', () => { abrir([(b.q[0] + b.q[2]) / 2, b.q[3]], `<h3>${esc(b.n)}, ${esc(b.d)}</h3>${fichaBarrio(b)}`, 'bottom'); map.setFilter('barrioSel', ['==', ['id'], b.id]) });
   map.fitBounds([[b.q[0], b.q[1]], [b.q[2], b.q[3]]], {padding: m, maxZoom: 15, duration: quieto ? 0 : 900});
 }
-const corta = l => l > REAL ? Math.round(l) : l < MIN ? 'menos de 4' : f2(l).slice(0, -1);
+const corta = l => l > REAL ? Math.round(l) : l < MIN ? `menos de ${MIN}` : f2(l).slice(0, -1);
 function fichaBarrio(b) {
   if (!b.n5) return '<p>No hay datos de hogares para estimar este barrio.</p>';
   const [a, m] = [b.n5, b.n50], hoy = redondo(Math.round(enBarrio(b, HOY))), botones = [...new Set([a, m])].filter(l => l >= MIN && l <= MAX).map(l => `<button type="button" data-ir="${l}">Ver ${corta(l)} m</button>`).join('');
@@ -416,7 +490,10 @@ function contar(lo, la) {
 }
 const NOM = {i: 'Inundado', c: 'Cerrado', r: 'En riesgo'};
 const fichaLugar = l => `<h3>${esc(l[0])}</h3><p class="nota">${NOM[l[4]]} · ${esc(l[1])}</p><p>${esc(l[5])}</p><p class="nota"><a href="${esc(l[7])}" target="_blank" rel="noopener">${esc(l[6])}</a></p>`;
-const fichaRef = r => `<h3>${esc(r[0])}</h3><p>Refugio${+r[1] ? ` con ${miles(+r[1])} familias` : ''}.${r[4] ? ` ${esc(r[4])}` : ''}</p><p class="nota">Portal Municipal de Emergencia, 19/12</p>`;
+const llegar = (la, lo) => `<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${la},${lo}" target="_blank" rel="noopener">Cómo llegar</a>`;
+const fichaRef = r => `<h3>${esc(r[0])}</h3><p>Refugio${+r[1] ? ` con ${miles(+r[1])} familias` : ''}.${r[4] ? ` ${esc(r[4])}` : ''} ${llegar(r[2], r[3])}</p><p class="nota">Portal Municipal de Emergencia, 19/12</p>`;
+const mojado = p => (enPunto(p[3], p[2])?.n ?? 99) <= HOY;       // puntos de ayuda que el propio mapa marca bajo agua
+const fichaPunto = (p, que) => `<h3>${esc(p[0])}</h3><p>${que}${p[4] ? `. ${esc(p[4])}` : ''}.${p[1] ? ` ${esc(p[1])}.` : ''} ${llegar(p[2], p[3])}</p>${mojado(p) ? '<p>El mapa marca agua en esta zona. Confirmá antes de ir.</p>' : ''}<p class="nota">Portal Municipal de Emergencia, ${AYUDA.fecha}</p>`;
 
 // ---------- Lugares y refugios ----------
 const REFS = REF.split('\n').map(r => r.split('|'));
@@ -473,12 +550,57 @@ $('cRep').onchange = $('cRef').onchange = aplicarCapas;
 $('c3d').onchange = e => { aplicarCapas(); map.easeTo(e.target.checked ? {pitch: 58, bearing: -18, zoom: Math.max(map.getZoom(), 15), duration: quieto ? 0 : 900} : {pitch: 0, bearing: 0, duration: quieto ? 0 : 700}) };
 document.querySelectorAll('[name=fondo]').forEach(r => r.onchange = aplicarCapas);
 
-let cierra = false;
-const abrirCapas = a => { $('capas').hidden = !a; $('bCapas').setAttribute('aria-expanded', a); if (a && chico.matches) plegar(false) };
-$('bCapas').onclick = () => abrirCapas($('capas').hidden);
-$('capasX').onclick = () => { abrirCapas(false); $('bCapas').focus({preventScroll: true}) };
-addEventListener('pointerdown', e => { cierra = !$('capas').hidden && !e.target.closest('#capas,#bCapas'); if (cierra) abrirCapas(false) }, true);
-addEventListener('keydown', e => { if (e.key === 'Escape' && !$('capas').hidden) { abrirCapas(false); $('bCapas').focus() } });
+// ---------- Tarjetas: capas, más información y crecidas históricas, de a una por vez ----------
+let cierra = false, vuelve = null;
+const BOTON = {capas: $('bCapas'), info: $('bInfo'), historia: $('bHist')};
+const abierta = () => Object.keys(BOTON).find(k => !$(k).hidden);
+function tarjeta(id) {                                         // abre esa y cierra las demás; sin nombre, las cierra todas
+  if (abierta() === 'historia' && id !== 'historia' && anio !== null) deslizar(HOY);
+  for (const k in BOTON) { $(k).hidden = k !== id; BOTON[k].setAttribute('aria-expanded', k === id) }
+  if (id !== 'info' && /^#(refugios|ayuda|donar|proyecto)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (id && chico.matches) plegar(false);
+}
+const cerrarTarjeta = () => { tarjeta(); vuelve?.focus({preventScroll: true}) };
+for (const k of ['capas', 'historia']) BOTON[k].onclick = () => { vuelve = BOTON[k]; tarjeta($(k).hidden ? k : null); if (k === 'historia' && !$(k).hidden) dibujarAnios() };
+for (const x of ['capasX', 'infoX', 'histX']) $(x).onclick = cerrarTarjeta;
+// Un toque afuera cierra capas e información. Las crecidas históricas quedan, para poder mover el mapa
+addEventListener('pointerdown', e => { const k = abierta(); cierra = !!k && k !== 'historia' && !e.target.closest('#capas,#info,#bCapas,#bInfo,#bInfo2,[data-info]'); if (cierra) tarjeta() }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && abierta()) cerrarTarjeta() });
+
+// ---------- Más información ----------
+const TEMAS = ['refugios', 'ayuda', 'donar', 'proyecto'];
+function info(tema) {
+  if ($('info').hidden) tarjeta('info');
+  for (const k of TEMAS) { $('t-' + k).setAttribute('aria-selected', k === tema); $('t-' + k).tabIndex = k === tema ? 0 : -1; $('p-' + k).hidden = k !== tema }
+  $('infoC').scrollTop = 0; history.replaceState(null, '', '#' + tema);      // se puede compartir el enlace a cada parte
+  if (tema === 'ayuda' || tema === 'donar') pintarAyuda();
+}
+let ultimoTema = 'refugios';
+TEMAS.forEach((k, i) => {
+  $('t-' + k).onclick = () => info(ultimoTema = k);
+  $('t-' + k).onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!d) return; const n = TEMAS[(i + d + TEMAS.length) % TEMAS.length]; info(ultimoTema = n); $('t-' + n).focus() };
+});
+for (const b of [$('bInfo'), $('bInfo2')]) b.onclick = () => { vuelve = b; $('info').hidden ? info(ultimoTema) : tarjeta() };
+document.querySelectorAll('[data-info]').forEach(b => b.onclick = () => { vuelve = b; info(ultimoTema = b.dataset.info) });
+const irA = (p, ficha) => { const ya = () => volar(p, () => abrir(p, ficha())); tarjeta(); if (armado) ya(); else pendiente = ya };
+{
+  const orden = [...REFS, ...REFSIN.split('\n').map(r => r.split('|'))].map((r, i) => ({r, i, k: llano(r[0])})).sort((a, b) => b.r[1] - a.r[1]);   // los que no tienen lugar van sin botón
+  const pintar = () => { const t = llano($('refQ').value.trim()); $('refL').innerHTML = orden.filter(x => x.k.includes(t)).map(({r, i}) => { const h = `<b>${esc(r[0])}</b>${+r[1] ? `<span>${miles(+r[1])} familias</span>` : ''}`; return r[2] ? `<li><button type="button" data-i="${i}">${h}</button></li>` : `<li><div>${h}<small>Sin ubicación publicada</small></div></li>` }).join('') || '<li class="nota">Ningún refugio con ese nombre.</li>' };
+  $('refDice').textContent = `${orden.length} refugios con ${miles(orden.reduce((s, x) => s + +x.r[1], 0))} familias, al 19 de diciembre. El portal municipal publica la ubicación de ${REFS.length}: tocá uno para verlo en el mapa.`;
+  $('refQ').oninput = pintar; pintar();
+  $('refL').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const r = REFS[b.dataset.i]; irA([+r[3], +r[2]], () => fichaRef(r)) } };
+  $('refMapa').textContent = `Ver los ${REFS.length} en el mapa`; $('refMapa').onclick = () => { $('cRef').checked = true; aplicarCapas(); tarjeta() };
+  document.querySelectorAll('.ayF').forEach(x => x.textContent = AYUDA.fecha);
+  $('dinL').innerHTML = AYUDA.dinero.map(([n, v, u]) => `<li><a href="${u}" target="_blank" rel="noopener"><b>${esc(n)}</b><span>${esc(v)}</span></a></li>`).join('');
+}
+function pintarAyuda() {                                       // cada vez que se abre: el aviso de agua depende del nivel
+  for (const [id, q, que] of [['salL', AYUDA.salud, 'Dispensario municipal'], ['donL', AYUDA.donar, 'Punto de donación']]) {
+    $(id).innerHTML = q.map((p, i) => `<li><button type="button" data-i="${i}"><b>${esc(p[0])}</b><small>${[p[4], p[1]].filter(Boolean).map(esc).join('. ')}${mojado(p) ? ' <i class="ojo">El mapa marca agua en la zona: confirmá antes de ir.</i>' : ''}</small></button></li>`).join('');
+    $(id).onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const p = q[b.dataset.i]; irA([p[3], p[2]], () => fichaPunto(p, que)) } };
+  }
+}
+const porEnlace = () => { const k = location.hash.slice(1); if (TEMAS.includes(k)) info(ultimoTema = k) };
+addEventListener('hashchange', porEnlace);
 
 // ---------- Mi ubicación: se usa en el momento y no se guarda ni se manda a ningún lado ----------
 let yo = null, reloj = 0;
@@ -597,7 +719,12 @@ function ubicar() {
 chico.addEventListener('change', ubicar); new ResizeObserver(medir).observe(panel);
 
 // ---------- Cambio de tema ----------
+document.querySelectorAll('[name=tema]').forEach(r => {
+  r.checked = r.value === (raiz.dataset.theme ?? '');
+  r.onchange = () => { if (r.value) raiz.dataset.theme = r.value; else delete raiz.dataset.theme; try { r.value ? localStorage.setItem('tema', r.value) : localStorage.removeItem('tema') } catch {} };
+});
 function tema() {
+  document.querySelectorAll('meta[name=theme-color]').forEach((m, i) => { m.content = (raiz.dataset.theme ? oscuro() : i) ? '#171d21' : '#f2f1ed' });
   P = PAL[oscuro() ? 'oscuro' : 'claro']; raiz.toggleAttribute('data-oscuro', oscuro());
   if (!armado) return;
   for (const c of capas()) if (map.getLayer(c.id)) for (const [k, v] of Object.entries(c.paint ?? {})) if (/color/.test(k)) map.setPaintProperty(c.id, k, v);
@@ -617,12 +744,12 @@ const listo = new Promise(r => map.isStyleLoaded() ? r() : map.once('style.load'
 const fuentes = Promise.race([new Promise(r => setTimeout(r, 3000)), Promise.all([document.fonts.load('500 16px Barlow'), document.fonts.load('600 16px Barlow'), document.fonts.load('700 27px "Barlow Semi Condensed"')]).catch(() => {})]);
 $('novedades').querySelector('h2').textContent = `Novedades del ${NOVEDADES.fecha}`;
 $('novedades').querySelector('ul').innerHTML = NOVEDADES.lista.map(([t, m, u]) => `<li>${esc(t)} <a href="${esc(u)}" target="_blank" rel="noopener">${esc(m)}</a></li>`).join('');
-ubicar(); leer(); dibujarSerie();
+ubicar(); leer(); dibujarSerie(); porEnlace();
 (async () => {
-  const [, res0, geo, calles] = await Promise.all([leerNiveles(), json('datos/niveles.json'), json('datos/barrios.json'), json('datos/calles.json'), fuentes]);
+  const [, res0, geo, calles] = await Promise.all([leerNiveles(), json('datos/niveles.json' + V), json('datos/barrios.json' + V), json('datos/calles.json' + V), fuentes]);
   resumen = res0;
-  barrios = geo.features.map(f => { const g = f.geometry.coordinates, x = g.flatMap(p => p[0].map(a => a[0])), y = g.flatMap(p => p[0].map(a => a[1])); return {id: f.id, n: f.properties.n, d: f.properties.d, h: f.properties.h, c: f.properties.c ?? new Array(61).fill(0), f: f.properties.f, n5: f.properties.q?.[0], n50: f.properties.q?.[1], g, q: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]} });
-  lugares = [...barrios.map(b => ({n: b.n, t: b.d, b, p: b.c[60] ? 0 : b.d === 'Asunción' ? .05 : .4})), ...LUGARES.map(l => ({n: l[0], t: 'Reportado', c: [l[3], l[2]], f: () => fichaLugar(l), p: .1})), ...REFS.map(r => ({n: r[0], t: 'Refugio', c: [+r[3], +r[2]], f: () => fichaRef(r), p: .3})), ...calles.map(c => ({n: c[0], t: 'Calle', c: [c[1], c[2]], p: .5}))].map(x => ({...x, k: llano(x.n)}));
+  barrios = geo.features.map(f => { const g = f.geometry.coordinates, x = g.flatMap(p => p[0].map(a => a[0])), y = g.flatMap(p => p[0].map(a => a[1])); return {id: f.id, n: f.properties.n, d: f.properties.d, h: f.properties.h, c: f.properties.c ?? new Array(81).fill(0), f: f.properties.f, n5: f.properties.q?.[0], n50: f.properties.q?.[1], g, q: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]} });
+  lugares = [...barrios.map(b => ({n: b.n, t: b.d, b, p: b.c.at(-1) ? 0 : b.d === 'Asunción' ? .05 : .4})), ...LUGARES.map(l => ({n: l[0], t: 'Reportado', c: [l[3], l[2]], f: () => fichaLugar(l), p: .1})), ...AYUDA.donar.map(p => ({n: p[0], t: 'Donaciones', c: [p[3], p[2]], f: () => fichaPunto(p, 'Punto de donación'), p: .3})), ...AYUDA.salud.map(p => ({n: p[0], t: 'Salud', c: [p[3], p[2]], f: () => fichaPunto(p, 'Dispensario municipal'), p: .3})), ...REFS.map(r => ({n: r[0], t: 'Refugio', c: [+r[3], +r[2]], f: () => fichaRef(r), p: .3})), ...calles.map(c => ({n: c[0], t: 'Calle', c: [c[1], c[2]], p: .5}))].map(x => ({...x, k: llano(x.n)}));
   await listo;
   map.getSource('barrios').setData(geo);
   map.addLayer(agua, 'bMed'); ponerPuntos();

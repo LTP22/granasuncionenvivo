@@ -10,16 +10,20 @@ Mapa interactivo de la crecida del río Paraguay en Asunción y las ciudades vec
 
 ## Qué se puede hacer
 
-- Mover el río entre 4 y 30 m. Pasados los 10 m, la página avisa que el nivel es improbable: el récord es de 9,01 m, en 1983.
+- Mover el río entre 2 y 30 m, y compararlo con el nivel normal: 3,06 m, el promedio desde 1904. Pasados los 10 m, la página avisa que el nivel es improbable: el récord es de 9,01 m, en 1983.
 - Buscar un barrio y ver con qué nivel llega el agua a las primeras casas y a la mitad.
 - Buscar una calle o tocar cualquier punto y ver con qué nivel se inundaría.
 - Cambiar el mapa por una foto satelital de antes de la crecida o del 13 de diciembre, con el botón *Capas*.
 - Ver tu ubicación. Se usa en el momento: la página no la guarda ni la manda a ningún lado.
-- Ver la crecida día por día desde noviembre, las novedades y los reportes con su fuente, los refugios y los edificios en 3D.
+- Recorrer las crecidas históricas, año por año desde 1904. El mapa muestra hasta dónde llegaría hoy ese nivel, no lo que pasó entonces: la ciudad era otra.
+- Ver el gráfico del nivel del río, con el registro diario para descargar en CSV, y la crecida día por día desde noviembre.
+- Encontrar refugios, atención de salud, puntos de donación y teléfonos en *Más información*. Cada parte tiene su enlace para compartir: `#refugios`, `#ayuda`, `#donar` y `#proyecto`.
+- Ver las novedades y los reportes con su fuente, y los edificios en 3D.
+- Elegir entre tema claro, oscuro o automático.
 
 En el teléfono, el panel de abajo se arrastra con el dedo para ver más mapa o más datos.
 
-El nivel del río se actualiza solo, todos los días. Los reportes son del 20 de diciembre de 2026; las zonas vistas por satélite y los refugios, del 19.
+El nivel del río se actualiza solo, todos los días. Los reportes son del 20 de diciembre de 2026; las zonas vistas por satélite y los refugios, del 19. Los puntos de ayuda salen del portal municipal, al 20 de diciembre, y pueden cambiar.
 
 ## Cómo abrirlo
 
@@ -56,6 +60,8 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `datos/niveles.json` | Totales por nivel |
 | `datos/nivel.js` | Nivel diario del río. Se escribe solo |
 | `datos/lugares.js` | Reportes y novedades con su fuente, refugios y último pronóstico |
+| `datos/ayuda.js` | Atención de salud, puntos de donación y organizaciones |
+| `datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
 | `calculo/` | Programas que calculan hasta dónde llega el agua |
@@ -90,7 +96,10 @@ python calculo/09_niveles.py descargas
 python calculo/10_exportar.py descargas . 150
 python calculo/11_empaquetar_teselas.py descargas datos/teselas
 python calculo/12_foto.py descargas .
+python calculo/13_historia.py descargas/historia
 ```
+
+El último arma las crecidas históricas. Baja unas 1.300 páginas de Meteorología, de a tres por segundo, y tarda cerca de 8 minutos. Alcanza con correrlo una vez por año.
 
 OpenStreetMap cambia todos los días, así que el resultado puede variar un poco.
 

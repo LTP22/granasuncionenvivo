@@ -14,6 +14,7 @@ B, O = (sys.argv[1], sys.argv[2])
 D = B + '/s1/'
 H, W = (4800, 3600)
 A = 0.00010238
+BAJO = 2          # primer nivel de las tablas, en metros
 w, e, n, s = (-57.78, -57.42, -25.06, -25.5)
 F = np.load(D + 'L.npy')
 z = np.load(D + 'urbano.npz')
@@ -42,7 +43,8 @@ bl = np.load(D + 'edif.npy')
 built = np.load(D + 'aux.npz')['built'] & ~hab
 g = json.load(open(B + '/ine/barloc.json', encoding='utf-8'))['features']
 hg = {r_['code_10093']: r_['value'] or 0 for r_ in json.load(open(B + '/ine/hogares.json', encoding='utf-8'))['body']['data']}
-nv = np.round(np.arange(4, 10.001, 0.05), 2)
+nv = np.round(np.arange(BAJO, 10.001, 0.05), 2)
+NV = len(nv)
 RG = 30
 nf = np.arange(10, RG + 1)
 hh = np.zeros((H, W), 'f4')
@@ -85,8 +87,8 @@ for i, f in enumerate(g):
     else:
         qs = None
     bar.append((p['barlo_desc'], p['dist_desc_'], round(h), cur, f['geometry'], fic, qs))
-idx = np.clip(np.ceil((F - 4) / 0.05 - 0.0001), 0, 121).astype(int).ravel()
-cum = lambda q: np.cumsum(np.bincount(idx, q.ravel(), 122))[:121]
+idx = np.clip(np.ceil((F - BAJO) / 0.05 - 0.0001), 0, NV).astype(int).ravel()
+cum = lambda q: np.cumsum(np.bincount(idx, q.ravel(), NV + 1))[:NV]
 km = cum(~hab * A)
 ho = cum(hh)
 ed = cum(bl)
@@ -94,13 +96,14 @@ i2 = np.clip(np.ceil(F - 10 - 0.0001), 0, RG - 9).astype(int).ravel()
 c2 = lambda q: np.cumsum(np.bincount(i2, q.ravel(), RG - 8))[:RG - 9]
 fic = dict(km2=[round(float(a), 1) for a in c2(~hab * A)], hogares=[int(round(a)) for a in c2(hh)], edificios=[int(a) for a in c2(bl)])
 print('a 12/20/30 m', [(fic['hogares'][i], fic['km2'][i]) for i in (2, 10, 20)])
-out = dict(desde=4, paso=0.05, tope=RG, alto=fic, km2=[round(float(a), 1) for a in km], hogares=[int(round(a)) for a in ho], edificios=[int(a) for a in ed])
+out = dict(desde=BAJO, paso=0.05, tope=RG, alto=fic, km2=[round(float(a), 1) for a in km], hogares=[int(round(a)) for a in ho], edificios=[int(a) for a in ed])
 for l in (5.5, 6.63, 7.7, 8.05, 8.1, 8.75, 9, 10):
-    i = int(round((l - 4) / 0.05))
+    i = int(round((l - BAJO) / 0.05))
     print(l, 'km2', out['km2'][i], 'hogares', out['hogares'][i], 'edif', out['edificios'][i])
 AS = [b for b in bar if b[1].startswith('ASUN')]
-print('Asuncion hogares a 7,1 / 8,1:', sum((b[3][31] for b in AS)), sum((b[3][41] for b in AS)))
-print('mas afectados a 8,1', sorted([(b[3][41], b[0], b[1], b[2]) for b in bar], reverse=True)[:16])
+de = lambda l: int(round((l - BAJO) / 0.1))
+print('Asuncion hogares a 7,1 / 8,1:', sum((b[3][de(7.1)] for b in AS)), sum((b[3][de(8.1)] for b in AS)))
+print('mas afectados a 8,1', sorted([(b[3][de(8.1)], b[0], b[1], b[2]) for b in bar], reverse=True)[:16])
 json.dump(out, open(O + '/datos/niveles.json', 'w'), separators=(',', ':'))
 TILDES = {'Tacumbu': 'Tacumbú', 'Botanico': 'Botánico', 'Encarnacion': 'Encarnación', 'Ita': 'Itá', 'Pyta': 'Pytã', 'Maria': 'María', 'Jose': 'José', 'Lopez': 'López', 'Martin': 'Martín', 'Asuncion': 'Asunción', 'Jardin': 'Jardín', 'Concepcion': 'Concepción', 'Rodriguez': 'Rodríguez', 'Diaz': 'Díaz', 'Gonzalez': 'González', 'Ramon': 'Ramón', 'Joaquin': 'Joaquín', 'Fatima': 'Fátima', 'Republica': 'República', 'America': 'América', 'Cristobal': 'Cristóbal', 'Nicolas': 'Nicolás', 'Tomas': 'Tomás', 'Angel': 'Ángel', 'Jesus': 'Jesús', 'Corazon': 'Corazón', 'Fernandez': 'Fernández', 'Perez': 'Pérez', 'Gimenez': 'Giménez', 'Union': 'Unión', 'Caacupe': 'Caacupé', 'Estacion': 'Estación', 'Cañadon': 'Cañadón', 'Nandu': 'Ñandú', 'Benitez': 'Benítez', 'Ñandejara': 'Ñandejára', 'Candido': 'Cándido', 'Petirossi': 'Pettirossi', 'Ines': 'Inés', 'Ypane': 'Ypané', 'Rio': 'Río', 'Agustin': 'Agustín', 'Sebastian': 'Sebastián', 'Andres': 'Andrés', 'Belen': 'Belén', 'Asis': 'Asís', 'Garcia': 'García', 'Ytororo': 'Ytororó', 'Constitucion': 'Constitución', 'Tapua': 'Tapuá', 'Pirayu': 'Pirayú', 'Aviacion': 'Aviación', 'Peron': 'Perón', 'Capiata': 'Capiatá'}
 low = {'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'E'}

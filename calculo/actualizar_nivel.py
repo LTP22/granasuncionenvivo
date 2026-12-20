@@ -22,7 +22,7 @@ import urllib.request
 
 URL = 'https://siaguapy.mades.gov.py/historico-datos/12/data'
 URL_DMH = 'https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php'
-DESDE = dt.date(2026, 11, 1)
+DESDE = dt.date(2025, 11, 1)         # doce meses antes de la crecida, para el gráfico
 MINIMO, MAXIMO = -2, 11          # m; los extremos registrados son -1,61 y 9,01
 SALTO = 1                        # m por día; en los últimos cinco años no pasó de 0,50
 ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'datos', 'nivel.js')

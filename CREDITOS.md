@@ -11,8 +11,9 @@ La licencia MIT cubre el código. Estos datos conservan las condiciones de quien
 | Altura del terreno, usada en `capas/niveles.png` | Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA. Todos los derechos reservados | Uso libre con cita |
 | Barrios y hogares del censo 2022: `datos/barrios.json` | [Instituto Nacional de Estadística](https://portalgeoestad.ine.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con el INE |
 | Nivel diario del río, en `datos/nivel.js` | [SIAGUAPY, Ministerio del Ambiente y Desarrollo Sostenible](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) y [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php) | De acceso público; el sitio de SIAGUAPY [declara bienvenida la reutilización](https://siaguapy.mades.gov.py/robots.txt) |
+| Nivel normal y máximos desde 1904, en `datos/historia.js` | [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/nivel-rio/vermas_convencional.php?code=2000086218), serie diaria del puerto de Asunción | De acceso público. Se cita la fuente |
 | Pronóstico del río, en `datos/lugares.js` | [Dirección de Meteorología e Hidrología](https://www.meteorologia.gov.py/), citada por La Nación | Se cita la fuente |
-| Refugios, en `datos/lugares.js` | [Portal Municipal de Emergencia](https://emergencia.asuncion.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con la Municipalidad |
+| Refugios, en `datos/lugares.js`, y puntos de salud y donación, en `datos/ayuda.js` | [Portal Municipal de Emergencia](https://emergencia.asuncion.gov.py/) | Se cita la fuente. Antes de reutilizarlos, confirmá las condiciones con la Municipalidad |
 | Reportes, en `datos/lugares.js` | El medio que figura en cada uno, con su enlace | Resumidos con palabras propias |
 
 `capas/niveles.png` y `datos/barrios.json` usan edificios de OpenStreetMap para repartir los hogares y corregir la altura, así que también llevan su cita.
