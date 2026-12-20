@@ -13,9 +13,13 @@ Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, en 
 - Mover el río entre 4 y 30 m. Pasados los 10 m, la página avisa que el nivel es improbable: el récord es de 9,01 m, en 1983.
 - Buscar un barrio y ver con qué nivel llega el agua a las primeras casas y a la mitad.
 - Buscar una calle o tocar cualquier punto y ver con qué nivel se inundaría.
-- Ver la crecida día por día desde noviembre, los reportes con su fuente, los refugios, las fotos satelitales y los edificios en 3D.
+- Cambiar el mapa por una foto satelital de antes de la crecida o del 13 de diciembre, con el botón *Capas*.
+- Ver tu ubicación. Se usa en el momento: la página no la guarda ni la manda a ningún lado.
+- Ver la crecida día por día desde noviembre, las novedades y los reportes con su fuente, los refugios y los edificios en 3D.
 
-El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite, los reportes y los refugios son del 19 de diciembre de 2026.
+En el teléfono, el panel de abajo se arrastra con el dedo para ver más mapa o más datos.
+
+El nivel del río se actualiza solo, todos los días. Los reportes son del 20 de diciembre de 2026; las zonas vistas por satélite y los refugios, del 19.
 
 ## Cómo abrirlo
 
@@ -46,11 +50,12 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 |---|---|
 | `index.html`, `estilo.css`, `mapa.js` | La página |
 | `capas/niveles.png` | Nivel del río con el que se inunda cada punto |
-| `capas/foto-*.jpg` | Fotos de Sentinel-2 del 13 de noviembre y el 13 de diciembre |
+| `capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
+| `capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros |
 | `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
 | `datos/niveles.json` | Totales por nivel |
 | `datos/nivel.js` | Nivel diario del río. Se escribe solo |
-| `datos/lugares.js` | Reportes con su fuente, refugios y último pronóstico |
+| `datos/lugares.js` | Reportes y novedades con su fuente, refugios y último pronóstico |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
 | `calculo/` | Programas que calculan hasta dónde llega el agua |
@@ -58,7 +63,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 
 ## Cómo se actualiza el nivel
 
-Una tarea de GitHub Actions lee la serie de [SIAGUAPY](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) cuatro veces por día, a partir de las 8:23 de Asunción. Si hay un dato nuevo y es creíble, lo guarda en `datos/nivel.js` y publica la página. Si SIAGUAPY no responde o manda un valor raro, queda el dato anterior y la página muestra de qué día es. GitHub avisa por correo cuando pasan 2 días sin un dato nuevo.
+Una tarea de GitHub Actions lee la serie de [SIAGUAPY](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) cuatro veces por día, a partir de las 8:23 de Asunción, y la completa con la tabla diaria de [Meteorología](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php), que a veces publica antes. Si hay un dato nuevo y es creíble, lo guarda en `datos/nivel.js` y publica la página. Si ninguna de las dos responde o el valor es raro, queda el dato anterior y la página muestra de qué día es. GitHub avisa por correo cuando pasan 2 días sin un dato nuevo.
 
 Para forzar una actualización: pestaña *Actions*, *Nivel del río*, *Run workflow*. En tu computadora: `python calculo/actualizar_nivel.py`.
 
@@ -84,6 +89,7 @@ python calculo/08_edificios.py descargas
 python calculo/09_niveles.py descargas
 python calculo/10_exportar.py descargas . 150
 python calculo/11_empaquetar_teselas.py descargas datos/teselas
+python calculo/12_foto.py descargas .
 ```
 
 OpenStreetMap cambia todos los días, así que el resultado puede variar un poco.

@@ -13,6 +13,8 @@ const ATRASO = diaDe(new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Asunci
 const CUANDO = ATRASO <= 0 ? 'hoy' : ATRASO === 1 ? 'ayer' : `el ${dm(U)}`, DEL = CUANDO.startsWith('el') ? 'd' + CUANDO : 'de ' + CUANDO;
 const PREV = diaDe(PRONOSTICO.fecha) > U && ATRASO + U <= diaDe(PRONOSTICO.fecha) ? {...PRONOSTICO, i: diaDe(PRONOSTICO.fecha)} : null;   // un pronóstico vencido no se muestra
 const FOTO = diaDe('2026-12-19');                              // día de la última pasada del satélite
+// Fotos de fondo: carpeta, último nivel de detalle, qué tanto se pinta el agua encima y qué dice el cartel
+const FOTOS = {antes: {z: 15, agua: .52, dice: 'Foto del 6/11, antes de la crecida'}, crecida: {z: 13, agua: .26, dice: 'Foto del 13/12, con el río en 6,63 m'}};
 const $ = id => document.getElementById(id);
 const raiz = document.documentElement;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -68,8 +70,7 @@ const capas = () => [
   {id: 'rio', type: 'fill', source: 'osm', 'source-layer': 'water', filter: ['!=', ['get', 'class'], 'swimming_pool'], paint: {'fill-color': P.rio}},
   {id: 'arroyo', type: 'line', source: 'osm', 'source-layer': 'waterway', minzoom: 11, paint: {'line-color': P.rio, 'line-width': ancho(.4, 1.3, 5)}},
   {id: 'edif', type: 'fill', source: 'osm', 'source-layer': 'building', minzoom: 14, paint: {'fill-color': P.edif, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, .5, 15, 1]}},
-  {id: 'foto1113', type: 'raster', source: 'foto1113', layout: {visibility: 'none'}},
-  {id: 'foto1213', type: 'raster', source: 'foto1213', layout: {visibility: 'none'}},
+  ...Object.keys(FOTOS).map(f => ({id: f, type: 'raster', source: f, layout: {visibility: 'none'}, paint: {'raster-fade-duration': quieto ? 0 : 200}})),
   borde('bMed', MEDIAS, ancho(.8, 4.4, 22), 12), borde('bGra', GRANDES, ancho(1.6, 6.4, 28), 10),
   via('vChi', CHICAS, ancho(.1, 1.4, 11), 12.5), via('vMed', MEDIAS, ancho(.5, 3, 19), 10.5), via('vGra', GRANDES, ancho(1, 4.6, 24), 9),
   {id: 'limite', type: 'line', source: 'osm', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 2], paint: {'line-color': P.limite, 'line-width': 1.2, 'line-dasharray': [5, 3]}},
@@ -82,18 +83,20 @@ const capas = () => [
   rotulo('tCiudad', 'place', clase('city', 'town', 'village'), 8, ['interpolate', ['linear'], ['zoom'], 9, ['match', ['get', 'class'], 'city', 16, 12.5], 13, ['match', ['get', 'class'], 'city', 25, 17]], 'Barlow Semibold')
 ];
 
-const TOPE = [[O - .16, S - .12], [E + .16, N + .12]], ESQ = [[O, N], [E, N], [E, S], [O, S]];
+const TOPE = [[O - .16, S - .12], [E + .16, N + .12]];
 const map = new maplibregl.Map({
-  container: 'mapa', center: [-57.645, -25.288], zoom: chico.matches ? 11.2 : 12, minZoom: 9.6, maxZoom: 18, maxBounds: TOPE, maxPitch: 70, attributionControl: false, fadeDuration: quieto ? 0 : 200,
+  container: 'mapa', center: chico.matches ? [-57.624, -25.284] : [-57.645, -25.288], zoom: chico.matches ? 11.3 : 12, minZoom: 9.6, maxZoom: 18, maxBounds: TOPE, maxPitch: 70, attributionControl: false, fadeDuration: quieto ? 0 : 200,
   style: {version: 8, sources: {
     osm: {type: 'vector', tiles: ['osm://{z}/{x}/{y}'], minzoom: 8, maxzoom: 14, bounds: [O - .02, S - .02, E + .02, N + .02], attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenMapTiles · Copernicus'},
     barrios: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
-    foto1113: {type: 'image', url: new URL('capas/foto-20261113.jpg', location.href).href, coordinates: ESQ},
-    foto1213: {type: 'image', url: new URL('capas/foto-20261213.jpg', location.href).href, coordinates: ESQ}
+    ...Object.fromEntries(Object.entries(FOTOS).map(([f, {z}]) => [f, {type: 'raster', tiles: [new URL(`capas/foto-${f}/`, location.href).href + '{z}/{x}/{y}.webp'], tileSize: devicePixelRatio >= 1.5 ? 256 : 512, minzoom: 9, maxzoom: z, bounds: [O, S, E, N],
+      attribution: f === 'antes' ? 'Foto: <a href="https://www.gov.br/inpe/">CBERS-4A, INPE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>' : ''}]))
   }, layers: capas().filter(c => c.type !== 'symbol')}
 });
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
 map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'bottom-right');
+map.addControl({onAdd: () => $('botones'), onRemove() {}}, 'bottom-right');
+for (const t of ['rotate', 'pitch']) map.on(t, () => document.body.classList.toggle('girado', Math.abs(map.getBearing()) > .5 || map.getPitch() > .5));   // en el teléfono la brújula aparece solo si hace falta
 map.keyboard.enable();
 
 // ---------- Agua: cada punto guarda el nivel del río al que se inunda ----------
@@ -133,10 +136,14 @@ vec3 bic(vec2 q){                                   // interpolación suave: la 
   vec2 a=w0+w1,b=w2+w3, c=(i-.5+w1/a)/tam, d=(i+1.5+w3/b)/tam;
   return (texture(t,vec2(c.x,c.y)).rgb*a.x+texture(t,vec2(d.x,c.y)).rgb*b.x)*a.y+(texture(t,vec2(c.x,d.y)).rgb*a.x+texture(t,vec2(d.x,d.y)).rgb*b.x)*b.y;
 }
-float grad(float x){ return 1.2*length(vec2(dFdx(x),dFdy(x))); }
 void main(){
-  vec3 v=bic(u); float L=1.+v.r*10.2, w=max(grad(L),.006);
-  float d1=(niv-L)/w, d2=(alto-v.b)/max(grad(v.b),.0012);           // distancia a la orilla, en píxeles
+  vec3 v=bic(u); float L=1.+v.r*10.2;
+  // Pendiente por píxel. De lejos se mide con los vecinos, porque dFdx va de a bloques de 2x2 y dejaba la orilla escalonada
+  vec2 ux=dFdx(u),uy=dFdy(u); float lejos=smoothstep(.3,.7,length(ux*tam));
+  vec3 gx=dFdx(v),gy=dFdy(v);
+  if(lejos>0.){ gx=mix(gx,(texture(t,u+ux).rgb-texture(t,u-ux).rgb)*.5,lejos); gy=mix(gy,(texture(t,u+uy).rgb-texture(t,u-uy).rgb)*.5,lejos); }
+  float w=max(12.24*length(vec2(gx.r,gy.r)),.006);
+  float d1=(niv-L)/w, d2=(alto-v.b)/max(1.2*length(vec2(gx.b,gy.b)),.0012);           // distancia a la orilla, en píxeles
   float d=niv>10.?d2:d1, dentro=smoothstep(-1.,1.,d);
   float rio=1.-smoothstep(1.7,2.5,L);
   float prof=clamp((niv-L)/3.2,0.,1.);
@@ -148,13 +155,13 @@ void main(){
   float est=(1.-smoothstep(.2,.45,v.g))*(1.-rio)*(1.-ext);
   float raya=smoothstep(.35,.65,abs(fract((gl_FragCoord.x+gl_FragCoord.y)/(9.*px))-.5)*2.);
   a*=mix(1.,mix(.50,.92,raya),est);
-  c=mix(c,cR,rio); a=mix(a,1.,rio);
-  a=mix(a,.10+.30*ext,foto); a*=dentro;
-  float fin=smoothstep(10.2,12.5,zoom);
+  c=mix(c,cR,rio);
+  a=foto>0.?mix((foto+.24*ext)*mix(1.,mix(.55,1.,raya),est),foto*.3,rio):mix(a,1.,rio); a*=dentro;
+  float fin=foto>0.?smoothstep(10.5,15.,zoom):smoothstep(10.2,12.5,zoom);
   float or=(1.-smoothstep(.7*px,1.7*px,abs(d)))*mix(.22,.9,fin);       // orilla
   float avance=step(hoy+.005,niv)*smoothstep(1.5*px,5.*px,(niv-hoy)/w);      // ancho de lo que se suma, en píxeles
   float or2=(1.-smoothstep(.5*px,1.3*px,abs(hoy-L)/w))*step(.02,abs(niv-hoy))*.8*fin*(niv>hoy?avance:1.); // orilla de hoy
-  vec4 q=vec4(c*a,a); vec3 co=mix(mix(cO,cM*.82,avance),vec3(1.),foto*step(niv,hoy+.005));
+  vec4 q=vec4(c*a,a); vec3 co=mix(mix(cO,cM*.82,avance),vec3(1.),step(.01,foto)*step(niv,hoy+.005));
   q=mix(q,vec4(cO,1.),or2); q=mix(q,vec4(co,1.),or);
   vec2 bo=smoothstep(vec2(0.),vec2(.004),u)*smoothstep(vec2(0.),vec2(.004),1.-u);
   o=q*bo.x*bo.y;
@@ -184,7 +191,7 @@ const agua = {
     gl.useProgram(this.prog); gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.uniformMatrix4fv(u.m, false, m); gl.uniform1i(u.t, 0); gl.uniform2f(u.tam, datos.w, datos.h);
-    gl.uniform1f(u.niv, nivel); gl.uniform1f(u.hoy, HOY); gl.uniform1f(u.px, map.getPixelRatio()); gl.uniform1f(u.zoom, map.getZoom()); gl.uniform1f(u.foto, foto ? 1 : 0); gl.uniform1f(u.alto, Math.sqrt(Math.max(0, nivel - REAL) / (ALTO - REAL)));
+    gl.uniform1f(u.niv, nivel); gl.uniform1f(u.hoy, HOY); gl.uniform1f(u.px, map.getPixelRatio()); gl.uniform1f(u.zoom, map.getZoom()); gl.uniform1f(u.foto, FOTOS[foto]?.agua ?? 0); gl.uniform1f(u.alto, Math.sqrt(Math.max(0, nivel - REAL) / (ALTO - REAL)));
     const r = parseInt(P.rio.slice(1), 16);
     gl.uniform3f(u.cR, (r >> 16) / 255, (r >> 8 & 255) / 255, (r & 255) / 255);
     gl.uniform3fv(u.cA, P.crecA); gl.uniform3fv(u.cB, P.crecB); gl.uniform3fv(u.cM, P.mas); gl.uniform3fv(u.cO, P.orilla);
@@ -208,19 +215,23 @@ function poner(l, d = null) {
 }
 const metros = l => l > REAL ? l.toFixed(1).replace('.', ',') : f2(l);
 const leido = () => nivel === HOY && dia === null ? ULTIMO : dia !== null && SERIE[dia] < MIN ? SERIE[dia] : nivel;   // lo que midió el río, aunque el mapa no baje de MIN
+const corto2 = l => l > REAL && l !== ULTIMO ? 'Nivel improbable.' : l > RECORD + .004 ? 'Más que el récord de 1983.' : l >= RECORD - .004 ? 'El récord, de 1983.' : PREV && l === PREV.nivel ? `Es lo previsto para el ${dm(PREV.i)}.` : l >= 8 ? 'Nivel de desastre.' : l >= 5.5 ? 'Nivel crítico.' : l >= 4.5 ? 'Nivel de alerta.' : 'Sin alerta.';
 function leer() {
   const real = leido(), t = metros(real), sube = nivel > HOY + .004;
   document.body.classList.toggle('sube', sube); document.body.classList.toggle('improbable', nivel > REAL && nivel !== HOY);
   $('nivel').textContent = t + ' m'; $('manoN').textContent = t;
   $('cuando').textContent = dia !== null ? MEDIDO[dia] === null ? `El ${fecha(dia)}, sin dato, serían unos` : `El ${fecha(dia)} el río estaba en` : nivel === HOY ? ATRASO <= 0 ? `Hoy, ${fecha(U)}, el río está en` : ATRASO === 1 ? `Ayer, ${fecha(U)}, el río estaba en` : `Último dato, ${fecha(U)}: el río estaba en` : sube ? 'Si el río subiera a' : 'Con el río en';
   $('estado').textContent = estado(real);
+  const movido = nivel !== HOY || dia !== null;                // lo que sigue es para la hoja del teléfono
+  document.body.classList.toggle('movido', movido); $('volver').hidden = !movido; $('volver').textContent = ATRASO <= 0 ? 'Hoy' : 'Volver';
+  $('breve').textContent = movido ? `${dia !== null ? `El ${fecha(dia)}.` : sube ? 'Si el río subiera.' : 'Si el río bajara.'} ${corto2(real)}` : `${ATRASO <= 0 ? 'Hoy' : ATRASO === 1 ? 'Ayer' : 'Último dato'}, ${fecha(U)}. ${corto2(real)}`;
   const alto = alturaDe(nivel) * 100;
-  $('llena').style.height = alto + '%'; $('mano').style.bottom = alto + '%';
+  tabla.style.setProperty('--p', alto + '%');
   $('tabla').setAttribute('aria-valuenow', nivel); $('tabla').setAttribute('aria-valuetext', `${t} metros. ${estado(real)}`);
   document.querySelectorAll('#presets [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === nivel));
   $('claveMas').style.opacity = sube ? 1 : .45;
   const alturaPx = $('tabla').clientHeight;
-  for (const s of $('marcas').children) s.style.visibility = Math.abs(alturaDe(+s.dataset.l) - alturaDe(nivel)) * alturaPx < 30 ? 'hidden' : '';   // no tapar la lectura
+  if (!chico.matches) for (const s of $('marcas').children) s.style.visibility = Math.abs(alturaDe(+s.dataset.l) - alturaDe(nivel)) * alturaPx < 30 ? 'hidden' : '';   // no tapar la lectura
   lineaSerie();
   if (!resumen) return;
   for (const [k, id, dec] of [['hogares', 'Hog', 0], ['km2', 'Km', 1], ['edificios', 'Ed', 0]]) {
@@ -248,6 +259,7 @@ const nivelDe = a => a <= CORTE ? MIN + a / CORTE * (REAL - MIN) : REAL + (a - C
 const tabla = $('tabla');
 new ResizeObserver(dibujarRegla).observe(tabla);
 function dibujarRegla() {
+  if (chico.matches) return dibujarAcostada();
   const w = tabla.clientWidth, h = tabla.clientHeight, y = l => h - alturaDe(l) * h, linea = l => `<rect x="0" y="${y(l) - 1}" width="${w}" height="2"/>`; let s = `<rect class="zona" x="0" y="0" width="${w}" height="${y(REAL)}"/>`;
   for (let i = 0; i < (REAL - MIN) * 10; i += 2) { // bloques de 10 cm, como en una regla de río
     const a = MIN + i / 10; s += `<rect x="${Math.floor(i / 5) % 2 ? w - 17 : 0}" y="${y(a + .1)}" width="17" height="${y(a) - y(a + .1)}"/>`;
@@ -259,11 +271,29 @@ function dibujarRegla() {
   const puestas = [];                                          // por orden de importancia: la que no entra, no se pone
   $('marcas').innerHTML = [[HOY, ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1)], [RECORD, 'Récord 1983'], ...(PREV ? [[PREV.nivel, 'Previsto']] : []), [5.5, 'Crítico'], [4.5, 'Alerta'], [20, 'Improbable']].filter(([l]) => puestas.every(p => Math.abs(p - y(l)) > 17) && puestas.push(y(l))).map(([l, t]) => `<span data-l="${l}" style="top:${y(l)}px"${l > REAL ? ' class="zona"' : ''}>${t}</span>`).join(''); leer();
 }
-const desdeY = e => { const r = tabla.getBoundingClientRect(); let l = nivelDe(Math.min(1, Math.max(0, (r.bottom - e.clientY) / r.height))); for (const i of [HOY, PREV?.nivel ?? HOY, RECORD]) if (Math.abs(l - i) < .045) l = i; return l };
+// En el teléfono la regla va acostada adentro de la hoja
+function dibujarAcostada() {
+  const w = tabla.clientWidth, h = tabla.clientHeight, x = l => alturaDe(l) * w; if (!w) return;
+  let s = `<rect class="zona" x="${x(REAL)}" y="0" width="${w - x(REAL)}" height="${h}"/>`;
+  for (let i = 0; i < (REAL - MIN) * 10; i += 2) { const a = MIN + i / 10; s += `<rect x="${x(a)}" y="${Math.floor(i / 5) % 2 ? h - 8 : 0}" width="${x(a + .1) - x(a)}" height="8"/>` }
+  for (let l = MIN + 1; l < REAL; l++) s += `<text x="${x(l)}" y="${h / 2 + 6}" text-anchor="middle">${l}</text>`;
+  for (let l = REAL; l < MAX; l += 5) s += `<rect x="${x(l) - .5}" y="0" width="1" height="${h}"/><text class="zona" x="${x(l) + 5}" y="${h / 2 + 5}">${l}</text>`;
+  $('escala').setAttribute('viewBox', `0 0 ${w} ${h}`); $('escala').innerHTML = s;
+  const hoy = ATRASO > 1 ? 'Último dato' : CUANDO[0].toUpperCase() + CUANDO.slice(1), cerca = Math.abs(x(HOY) - x(RECORD)) < 90, puestas = [];
+  // Hoy y el récord pueden quedar pegados: uno se escribe hacia cada lado
+  $('marcas').innerHTML = [[HOY, hoy, x(HOY) < 36 ? 'ini' : cerca ? HOY < RECORD ? 'fin' : 'ini' : 'medio'], [RECORD, 'Récord 1983', cerca ? HOY < RECORD ? 'ini' : 'fin' : 'medio'], [5.5, 'Crítico', 'medio'], [4.5, 'Alerta', 'medio']].filter(([l, t, k]) => {
+    const n = t.length * 6.4 + 8, a = x(l) - (k === 'fin' ? n : k === 'medio' ? n / 2 : 0);
+    return a > -4 && a + n < w + 8 && puestas.every(([p, q]) => a > q || a + n < p) && puestas.push([a, a + n]);
+  }).map(([l, t, k]) => `<span class="${k}" style="left:${x(l)}px">${t}</span>`).join(''); leer();
+}
+const desdePunto = e => {
+  const r = tabla.getBoundingClientRect(), a = chico.matches ? (e.clientX - r.left) / r.width : (r.bottom - e.clientY) / r.height;
+  let l = nivelDe(Math.min(1, Math.max(0, a))); for (const i of [HOY, PREV?.nivel ?? HOY, RECORD]) if (Math.abs(l - i) < (chico.matches ? .07 : .045)) l = i; return l;
+};
 const pasoEn = d => d > 0 ? nivel >= REAL ? 10 : 1 : nivel > REAL ? 10 : 1;   // 5 cm abajo de 10 m, medio metro arriba
 let arrastra = false;
-tabla.addEventListener('pointerdown', e => { arrastra = true; tabla.setPointerCapture(e.pointerId); frenar(); poner(desdeY(e)) });
-tabla.addEventListener('pointermove', e => { if (arrastra) poner(desdeY(e)) });
+tabla.addEventListener('pointerdown', e => { if (chico.matches && e.pointerType === 'touch') return; arrastra = true; tabla.setPointerCapture(e.pointerId); frenar(); poner(desdePunto(e)) });   // con el dedo, en la hoja, decide el gesto de más abajo
+tabla.addEventListener('pointermove', e => { if (arrastra) poner(desdePunto(e)) });
 for (const t of ['pointerup', 'pointercancel']) tabla.addEventListener(t, () => { arrastra = false });
 tabla.addEventListener('wheel', e => { e.preventDefault(); frenar(); poner(nivel - Math.sign(e.deltaY) * .05 * pasoEn(-e.deltaY)) }, {passive: false});
 tabla.addEventListener('keydown', e => {
@@ -284,6 +314,7 @@ function deslizar(a, ms = 650) {
 $('pHoy').dataset.n = HOY; if (ATRASO > 0) $('pHoy').textContent = 'Último dato';
 if (PREV) { $('pPrev').dataset.n = PREV.nivel; $('pPrev').textContent = 'Previsto ' + dm(PREV.i) } else $('pPrev').remove();
 document.querySelectorAll('#presets [data-n]').forEach(b => b.onclick = () => deslizar(+b.dataset.n));
+$('volver').onclick = () => deslizar(HOY);
 $('play').onclick = () => {
   if (cuadro) return frenar();
   const i0 = Math.max(0, SERIE.findIndex(v => v >= MIN)), t0 = performance.now(), ms = quieto ? 900 : Math.max(120, Math.min(520, 15000 / (U - i0 || 1)));
@@ -329,23 +360,25 @@ new ResizeObserver(dibujarSerie).observe($('serie'));
 {
   let baja = false;
   const ir = e => { const r = $('serie').getBoundingClientRect(), i = Math.round((e.clientX - r.left - G.i) / (r.width - G.i - G.d) * largo()); frenar(); if (PREV && i > (U + PREV.i) / 2) poner(PREV.nivel); else { const j = Math.min(U, Math.max(0, i)); poner(j === U ? HOY : SERIE[j], j === U ? null : j) } };
-  $('serie').addEventListener('pointerdown', e => { baja = true; ir(e) });
-  $('serie').addEventListener('pointermove', e => { if (baja) ir(e) });
+  let x0 = 0;
+  $('serie').addEventListener('pointerdown', e => { x0 = e.clientX; baja = e.pointerType !== 'touch'; if (baja) ir(e) });
+  $('serie').addEventListener('pointermove', e => { if (e.pointerType === 'touch' && Math.abs(e.clientX - x0) > 8) baja = true; if (baja) ir(e) });
+  $('serie').addEventListener('click', ir);
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) $('serie').addEventListener(t, () => { baja = false });
 }
 
 // ---------- Barrios ----------
 const dentroDe = (p, a) => { let d = false; for (let i = 0, j = a.length - 1; i < a.length; j = i++) { const [x, y] = a[i], [z, w] = a[j]; if (y > p[1] !== w > p[1] && p[0] < (z - x) * (p[1] - y) / (w - y) + x) d = !d } return d };
 const barrioEn = (lo, la) => barrios.find(b => lo >= b.q[0] && lo <= b.q[2] && la >= b.q[1] && la <= b.q[3] && b.g.some(q => dentroDe([lo, la], q[0])));
-const margen = () => chico.matches ? {top: 50, left: 30, right: 80, bottom: $('panel').offsetHeight + 24} : {top: 60, bottom: 60, left: 400, right: 190};
+const margen = () => chico.matches ? {top: 80, left: 30, right: 66, bottom: hoja.baja + 24} : {top: 60, bottom: 60, left: 400, right: 190};
 function irBarrio(b) {
   if (!armado) { pendiente = () => irBarrio(b); return }
   if (chico.matches) plegar(false);
   map.setFilter('barrioSel', ['==', ['id'], b.id]);
-  const m = margen(), ya = map.getPadding(); m.top = chico.matches ? 250 : 260;   // lugar para el globo, que va arriba del barrio
+  const m = margen(), ya = map.getPadding(); m.top = 260;   // lugar para el globo, que va arriba del barrio
   for (const k in m) m[k] = Math.max(0, m[k] - (ya[k] ?? 0));                     // el mapa ya suma su propio margen
-  map.fitBounds([[b.q[0], b.q[1]], [b.q[2], b.q[3]]], {padding: m, maxZoom: 15, duration: quieto ? 0 : 900});
   map.once('moveend', () => { abrir([(b.q[0] + b.q[2]) / 2, b.q[3]], `<h3>${esc(b.n)}, ${esc(b.d)}</h3>${fichaBarrio(b)}`, 'bottom'); map.setFilter('barrioSel', ['==', ['id'], b.id]) });
+  map.fitBounds([[b.q[0], b.q[1]], [b.q[2], b.q[3]]], {padding: m, maxZoom: 15, duration: quieto ? 0 : 900});
 }
 const corta = l => l > REAL ? Math.round(l) : l < MIN ? 'menos de 4' : f2(l).slice(0, -1);
 function fichaBarrio(b) {
@@ -359,12 +392,12 @@ function fichaBarrio(b) {
 // ---------- Globos ----------
 const globo = new maplibregl.Popup({maxWidth: '310px', offset: 10, focusAfterOpen: false});
 globo.on('close', () => map.setFilter('barrioSel', ['==', ['id'], -1]));
-// En el teléfono, corre el mapa para que el globo entre entre el borde y la regla
+// En el teléfono, corre el mapa para que el globo entre entre el buscador, los botones y la hoja
 function acomodar() {
   document.body.classList.add('globo');
   if (!chico.matches) return;
-  const g = globo.getElement().getBoundingClientRect(), der = tabla.getBoundingClientRect().left - 10, aba = $('panel').classList.contains('abierto') ? innerHeight : $('panel').getBoundingClientRect().top - 10;
-  const dx = g.right > der ? g.right - der : g.left < 10 ? g.left - 10 : 0, dy = g.top < 64 ? g.top - 64 : g.bottom > aba ? g.bottom - aba : 0;
+  const g = globo.getElement().getBoundingClientRect(), der = innerWidth - 64, aba = innerHeight - hoja.baja - 10;
+  const dx = g.right > der ? g.right - der : g.left < 10 ? g.left - 10 : 0, dy = g.top < 70 ? g.top - 70 : g.bottom > aba ? g.bottom - aba : 0;
   if (dx || dy) map.panBy([dx, dy], {duration: quieto ? 0 : 300});
 }
 globo.on('close', () => document.body.classList.remove('globo'));
@@ -381,9 +414,9 @@ function contar(lo, la) {
   const s = b && b.h ? `<p class="nota">El barrio tiene ${miles(b.h)} hogares${v ? `. Con ${metros(nivel)} m, el agua alcanza unos ${miles(v)}` : ''}.</p>` : '';
   const ult = b?.id; abrir([lo, la], `<h3>${b ? `${esc(b.n)}, ${esc(b.d)}` : 'Este punto'}</h3>${h}${s}`); if (ult !== undefined) map.setFilter('barrioSel', ['==', ['id'], ult]);
 }
-const NOM = {i: 'Inundado', c: 'Puente cerrado', r: 'En riesgo'};
+const NOM = {i: 'Inundado', c: 'Cerrado', r: 'En riesgo'};
 const fichaLugar = l => `<h3>${esc(l[0])}</h3><p class="nota">${NOM[l[4]]} · ${esc(l[1])}</p><p>${esc(l[5])}</p><p class="nota"><a href="${esc(l[7])}" target="_blank" rel="noopener">${esc(l[6])}</a></p>`;
-const fichaRef = r => `<h3>${esc(r[0])}</h3><p>Refugio${+r[1] ? ` con ${miles(+r[1])} familias` : ''}.</p><p class="nota">Portal Municipal de Emergencia, 19/12</p>`;
+const fichaRef = r => `<h3>${esc(r[0])}</h3><p>Refugio${+r[1] ? ` con ${miles(+r[1])} familias` : ''}.${r[4] ? ` ${esc(r[4])}` : ''}</p><p class="nota">Portal Municipal de Emergencia, 19/12</p>`;
 
 // ---------- Lugares y refugios ----------
 const REFS = REF.split('\n').map(r => r.split('|'));
@@ -407,6 +440,8 @@ function ponerPuntos() {
   for (const id of ['rep', 'ref']) { map.on('mouseenter', id, () => { map.getCanvas().style.cursor = 'pointer' }); map.on('mouseleave', id, () => { map.getCanvas().style.cursor = '' }) }
 }
 map.on('click', e => {
+  if (cierra) return void (cierra = false);                    // ese toque era para cerrar el menú de capas
+  if (chico.matches && (hoja.estado === 'media' || hoja.estado === 'alta')) return plegar(false);
   const c = ['rep', 'ref'].filter(i => map.getLayer(i)), q = c.length ? map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], {layers: c})[0] : null;
   if (!q) return contar(e.lngLat.lng, e.lngLat.lat);
   abrir(q.geometry.coordinates, q.layer.id === 'rep' ? fichaLugar(LUGARES[q.properties.i]) : fichaRef(REFS[q.properties.i]));
@@ -427,24 +462,48 @@ function aplicarCapas() {
   foto = document.querySelector('[name=fondo]:checked').value;
   if (!armado) return;
   ver('rep', $('cRep').checked); ver('ref', $('cRef').checked); ver('edif3', $('c3d').checked);
-  ver('foto1113', foto === 'foto1113'); ver('foto1213', foto === 'foto1213');
-  for (const id of ['bMed', 'bGra', 'vChi', 'vMed', 'vGra']) map.setPaintProperty(id, 'line-opacity', foto ? .28 : 1);
+  for (const f in FOTOS) ver(f, foto === f);
+  for (const id of ['bMed', 'bGra']) ver(id, !foto);
+  for (const id of ['vChi', 'vMed', 'vGra']) map.setPaintProperty(id, 'line-opacity', foto ? ['interpolate', ['linear'], ['zoom'], 12, .34, 15.5, .12] : 1);
+  $('sello').hidden = !foto; if (foto) $('sello').textContent = FOTOS[foto].dice;
+  rotulos();
   map.triggerRepaint();
 }
 $('cRep').onchange = $('cRef').onchange = aplicarCapas;
 $('c3d').onchange = e => { aplicarCapas(); map.easeTo(e.target.checked ? {pitch: 58, bearing: -18, zoom: Math.max(map.getZoom(), 15), duration: quieto ? 0 : 900} : {pitch: 0, bearing: 0, duration: quieto ? 0 : 700}) };
 document.querySelectorAll('[name=fondo]').forEach(r => r.onchange = aplicarCapas);
 
+let cierra = false;
+const abrirCapas = a => { $('capas').hidden = !a; $('bCapas').setAttribute('aria-expanded', a); if (a && chico.matches) plegar(false) };
+$('bCapas').onclick = () => abrirCapas($('capas').hidden);
+addEventListener('pointerdown', e => { cierra = !$('capas').hidden && !e.target.closest('#capas,#bCapas'); if (cierra) abrirCapas(false) }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('capas').hidden) { abrirCapas(false); $('bCapas').focus() } });
+
+// ---------- Mi ubicación: se usa en el momento y no se guarda ni se manda a ningún lado ----------
+let yo = null, reloj = 0;
+const avisar = (t, ms = 5000) => { clearTimeout(reloj); $('aviso').hidden = !t; $('aviso').textContent = t; if (t && ms) reloj = setTimeout(() => avisar(''), ms) };
+$('bAca').onclick = () => {
+  if (!navigator.geolocation) return avisar('Este navegador no da la ubicación. Podés buscar tu barrio o tocar el mapa.');
+  avisar('Buscando tu ubicación…', 0);
+  navigator.geolocation.getCurrentPosition(p => {
+    const c = [p.coords.longitude, p.coords.latitude];
+    if (!armado || c[0] < O || c[0] > E || c[1] < S || c[1] > N) return avisar(armado ? 'Estás fuera de la zona que cubre este mapa.' : 'El mapa todavía está cargando. Probá de nuevo en unos segundos.');
+    avisar('');
+    if (!yo) { const d = document.createElement('div'); d.className = 'yo'; yo = new maplibregl.Marker({element: d}) }
+    yo.setLngLat(c).addTo(map); volar(c, () => contar(...c));
+  }, e => avisar(e.code === 1 ? 'No hay permiso para ver tu ubicación. Podés buscar tu barrio o tocar el mapa.' : 'No se pudo encontrar tu ubicación. Podés buscar tu barrio o tocar el mapa.'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+};
+
 // ---------- Buscador ----------
 let hallados = [], sel = 0;
+const volar = (c, alLlegar) => { if (chico.matches) plegar(false); map.once('moveend', alLlegar); map.easeTo({center: c, zoom: Math.max(15.5, Math.min(16.5, map.getZoom())), duration: quieto ? 0 : 900}) };
 const q = $('q'), res = $('res');
 const cerrar = () => { res.hidden = true; q.setAttribute('aria-expanded', 'false') };
 const elegir = x => {
   if (!x) return; cerrar(); q.value = x.n; q.blur(); if (chico.matches) plegar(false);
   if (x.b) return irBarrio(x.b);
   if (!armado) { pendiente = () => elegir(x); return }
-  map.easeTo({center: x.c, zoom: 16, padding: {top: 0, bottom: 0, left: 0, right: 0}, offset: chico.matches ? [0, -120] : [90, 0], duration: quieto ? 0 : 900});
-  if (x.f) abrir(x.c, x.f()); else contar(...x.c);
+  volar(x.c, () => { if (x.f) abrir(x.c, x.f()); else contar(...x.c) });
 };
 const pintar = () => { res.innerHTML = hallados.map((x, i) => `<li role="option" aria-selected="${i === sel}" data-i="${i}"><span>${esc(x.n)}</span><small>${esc(x.t)}</small></li>`).join('') || '<li>Sin resultados</li>'; res.hidden = false; q.setAttribute('aria-expanded', 'true') };
 q.oninput = () => {
@@ -457,21 +516,96 @@ res.onpointerdown = e => { const l = e.target.closest('[data-i]'); if (l) { e.pr
 q.onblur = () => setTimeout(cerrar, 120);
 
 // ---------- Hoja del teléfono ----------
-const plegar = a => { $('panel').classList.toggle('abierto', a); $('asa').setAttribute('aria-expanded', a); if (!a) $('panel').scrollTop = 0; if (a) dibujarSerie() };
-$('asa').onclick = () => plegar(!$('panel').classList.contains('abierto'));
-{
-  let y0 = null;
-  $('asa').addEventListener('pointerdown', e => { y0 = e.clientY; $('asa').setPointerCapture(e.pointerId) });
-  $('asa').addEventListener('pointerup', e => { if (y0 !== null && Math.abs(e.clientY - y0) > 24) { plegar(e.clientY < y0); $('asa').onclick = null; setTimeout(() => { $('asa').onclick = () => plegar(!$('panel').classList.contains('abierto')) }, 60) } y0 = null });
+// Cuatro alturas: mini (solo el nivel), baja (nivel y regla), media y alta. Se arrastra desde cualquier parte y sigue al dedo;
+// al soltar va a la altura más cercana de adonde iba. Arriba del todo, el contenido se desplaza como siempre.
+const panel = $('panel'), resto = $('resto');
+const hoja = {y: 0, v: 0, cuadro: 0, puntos: {}, estado: 'baja', baja: 140};      // y: cuánto está corrida hacia abajo, en píxeles
+const mover = y => { hoja.y = y; panel.style.transform = `translateY(${y}px)` };
+function medir() {
+  if (!chico.matches) return;
+  const h = panel.offsetHeight, aba = parseFloat(getComputedStyle(panel).paddingBottom) || 0, mini = $('regla').offsetTop + 2 + aba;
+  hoja.baja = $('regla').offsetTop + $('regla').offsetHeight + 26 + aba; raiz.style.setProperty('--baja', hoja.baja + 'px');
+  hoja.puntos = {alta: 0, media: h - Math.round(Math.max(hoja.baja + 190, innerHeight * .52)), baja: h - hoja.baja, mini: h - mini};
+  if (hoja.puntos.media < 60) delete hoja.puntos.media;
+  if (!hoja.cuadro && !gesto) { if (!(hoja.estado in hoja.puntos)) hoja.estado = 'alta'; mover(hoja.puntos[hoja.estado]) }
 }
+function soltar(n, v = 0) {                                    // resorte sin rebote, que sale con la velocidad del dedo
+  cancelAnimationFrame(hoja.cuadro); hoja.cuadro = 0; hoja.estado = n; panel.dataset.alto = n;
+  $('asa').setAttribute('aria-expanded', n === 'media' || n === 'alta'); if (n !== 'alta') resto.scrollTo({top: 0, behavior: quieto ? 'auto' : 'smooth'});
+  const a = hoja.puntos[n], w = 2 * Math.PI / .34; let t0 = performance.now(); hoja.v = v;
+  if (quieto || document.hidden) return mover(a);
+  const paso = t => {
+    let k = Math.min(.05, Math.max(0, (t - t0) / 1000)), y = hoja.y; t0 = t;
+    for (; k > 0; k -= .004) { const d = Math.min(k, .004); hoja.v += (-w * w * (y - a) - 2 * w * hoja.v) * d; y += hoja.v * d }
+    const fin = Math.abs(y - a) < .5 && Math.abs(hoja.v) < 10; mover(fin ? a : Math.max(0, y)); hoja.cuadro = fin ? 0 : requestAnimationFrame(paso);
+  };
+  hoja.cuadro = requestAnimationFrame(paso);
+}
+const plegar = a => { if (chico.matches && a !== (hoja.estado === 'media' || hoja.estado === 'alta')) soltar(a ? 'media' in hoja.puntos ? 'media' : 'alta' : 'baja') };
+let gesto = null;
+function tocar(x, y, en) {
+  gesto = {x, y, en, y0: hoja.y, modo: hoja.cuadro ? 'hoja' : '', pasos: [[performance.now(), y]]};
+  cancelAnimationFrame(hoja.cuadro); hoja.cuadro = 0;          // se puede agarrar mientras se mueve
+}
+function seguir(x, y) {                                        // devuelve true si el gesto es nuestro y no del navegador
+  const g = gesto, dx = x - g.x, dy = y - g.y, arriba = hoja.estado === 'alta' && resto.contains(g.en);
+  if (!g.modo) {
+    const tira = arriba && resto.scrollTop <= 0 && dy > 0 && dy > Math.abs(dx);
+    if (!tira && Math.hypot(dx, dy) < 6) return false;
+    if (Math.abs(dx) > Math.abs(dy)) g.modo = tabla.contains(g.en) ? 'regla' : 'nada';
+    else if (arriba && !tira) g.modo = 'nada'; else { g.modo = 'hoja'; g.x = x; g.y = y }
+  }
+  if (g.modo === 'regla') { frenar(); poner(desdePunto({clientX: x})) }
+  if (g.modo === 'hoja') {
+    const t = performance.now(), max = hoja.puntos.mini, n = g.y0 + y - g.y, pasa = n - max;
+    mover(pasa > 0 ? max + pasa * 55 / (55 + pasa) * .55 : Math.max(0, n));      // más abajo del mínimo ofrece resistencia
+    g.pasos.push([t, y]); while (g.pasos.length > 2 && t - g.pasos[0][0] > 90) g.pasos.shift();
+  }
+  return g.modo === 'regla' || g.modo === 'hoja';
+}
+function dejar() {                                             // devuelve true si hubo gesto y no un toque
+  const g = gesto; gesto = null; if (!g) return false;
+  if (g.modo === 'hoja') {
+    const [a, b] = [g.pasos[0], g.pasos.at(-1)], v = performance.now() - b[0] > 80 || b[0] === a[0] ? 0 : (b[1] - a[1]) / (b[0] - a[0]) * 1000;
+    const meta = hoja.y + v * .3; soltar(Object.entries(hoja.puntos).sort((p, q) => Math.abs(p[1] - meta) - Math.abs(q[1] - meta))[0][0], v);
+  }
+  return g.modo === 'hoja' || g.modo === 'regla';
+}
+panel.addEventListener('touchstart', e => { if (!chico.matches) return; if (e.touches.length > 1) { dejar(); return } tocar(e.touches[0].clientX, e.touches[0].clientY, e.target) }, {passive: true});
+panel.addEventListener('touchmove', e => { if (gesto && seguir(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault() }, {passive: false});
+panel.addEventListener('touchend', e => {
+  if (!gesto) return; const {en, x} = gesto;
+  if (dejar()) { if (e.cancelable) e.preventDefault() } else if (tabla.contains(en)) { e.preventDefault(); deslizar(desdePunto({clientX: x}), 260) }
+});
+panel.addEventListener('touchcancel', dejar);
+{ // con el mouse, en una ventana angosta
+  const ir = e => { if (gesto) seguir(e.clientX, e.clientY) };
+  const fin = () => { removeEventListener('pointermove', ir); removeEventListener('pointerup', fin); if (dejar()) addEventListener('click', e => { e.stopPropagation(); e.preventDefault() }, {capture: true, once: true}) };
+  panel.addEventListener('pointerdown', e => { if (!chico.matches || e.pointerType !== 'mouse' || e.button || e.target.closest('#tabla,#serie')) return; tocar(e.clientX, e.clientY, e.target); addEventListener('pointermove', ir); addEventListener('pointerup', fin) });
+}
+const alternar = () => hoja.estado === 'mini' ? soltar('baja') : plegar(hoja.estado === 'baja');
+$('asa').onclick = alternar; $('lectura').onclick = e => { if (chico.matches && !e.target.closest('button')) alternar() };
+resto.addEventListener('focusin', e => { if (chico.matches && hoja.estado !== 'alta' && e.target.matches(':focus-visible')) soltar('alta') });
+// Cada parte va a su lugar: en el teléfono el buscador queda arriba del mapa y la regla, adentro de la hoja
+function ubicar() {
+  const c = chico.matches;
+  if (c) { document.body.append($('busca')); $('lectura').prepend(document.querySelector('h1')); $('lectura').after($('regla')) }
+  else { $('cabeza').append(document.querySelector('h1'), $('busca')); panel.after($('regla')); panel.style.transform = ''; delete panel.dataset.alto }
+  tabla.setAttribute('aria-orientation', c ? 'horizontal' : 'vertical'); medir(); dibujarRegla();
+}
+chico.addEventListener('change', ubicar); new ResizeObserver(medir).observe(panel);
 
 // ---------- Cambio de tema ----------
 function tema() {
   P = PAL[oscuro() ? 'oscuro' : 'claro']; raiz.toggleAttribute('data-oscuro', oscuro());
   if (!armado) return;
   for (const c of capas()) if (map.getLayer(c.id)) for (const [k, v] of Object.entries(c.paint ?? {})) if (/color/.test(k)) map.setPaintProperty(c.id, k, v);
-  if (map.getLayer('rep')) { map.setPaintProperty('rep', 'text-color', P.texto); map.setPaintProperty('rep', 'text-halo-color', P.halo) }
-  map.triggerRepaint();
+  rotulos(); map.triggerRepaint();
+}
+function rotulos() {                                           // sobre la foto, los nombres van en blanco
+  for (const id of ['tCalle', 'tAvda', 'tBarrio', 'tCiudad', 'rep']) if (map.getLayer(id)) {
+    map.setPaintProperty(id, 'text-color', foto ? '#fff' : P.texto); map.setPaintProperty(id, 'text-halo-color', foto ? 'rgba(8,18,24,.78)' : P.halo);
+  }
 }
 const temaObs = new MutationObserver(tema); temaObs.observe(raiz, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tema);
@@ -480,7 +614,9 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tema);
 const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json() });
 const listo = new Promise(r => map.isStyleLoaded() ? r() : map.once('style.load', r));   // no espera a las teselas
 const fuentes = Promise.race([new Promise(r => setTimeout(r, 3000)), Promise.all([document.fonts.load('500 16px Barlow'), document.fonts.load('600 16px Barlow'), document.fonts.load('700 27px "Barlow Semi Condensed"')]).catch(() => {})]);
-leer(); dibujarSerie();
+$('novedades').querySelector('h2').textContent = `Novedades del ${NOVEDADES.fecha}`;
+$('novedades').querySelector('ul').innerHTML = NOVEDADES.lista.map(([t, m, u]) => `<li>${esc(t)} <a href="${esc(u)}" target="_blank" rel="noopener">${esc(m)}</a></li>`).join('');
+ubicar(); leer(); dibujarSerie();
 (async () => {
   const [, res0, geo, calles] = await Promise.all([leerNiveles(), json('datos/niveles.json'), json('datos/barrios.json'), json('datos/calles.json'), fuentes]);
   resumen = res0;
@@ -490,7 +626,7 @@ leer(); dibujarSerie();
   map.getSource('barrios').setData(geo);
   map.addLayer(agua, 'bMed'); ponerPuntos();
   for (const c of capas()) if (c.type === 'symbol') map.addLayer(c, 'ref');   // los rótulos esperan a su tipografía
-  if (!chico.matches) map.easeTo({padding: {left: 300, right: 80, top: 0, bottom: 0}, duration: 0}); else map.easeTo({padding: {left: 0, right: 30, top: 0, bottom: $('panel').offsetHeight - 40}, duration: 0});
+  if (!chico.matches) map.easeTo({padding: {left: 300, right: 80, top: 0, bottom: 0}, duration: 0}); else { map.easeTo({padding: {left: 0, right: 0, top: 50, bottom: hoja.baja}, duration: 0}); document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') }
   armado = true; aplicarCapas(); tema();
   leer(); $('carga').remove(); pendiente?.();
 })().catch(e => { console.error(e); $('carga').textContent = 'No se pudieron cargar los datos del mapa. Probá recargar la página.' });

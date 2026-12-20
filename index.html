@@ -7,24 +7,28 @@
 <meta property="og:title" content="Crecida en Asunción">
 <meta property="og:description" content="Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, diciembre de 2026. Subí o bajá el río y mirá hasta dónde llegaría el agua.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f9f'/%3E%3Cpath d='M5 13c4-5 7-5 11 0s7 5 11 0M5 21c4-5 7-5 11 0s7 5 11 0' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#f2f1ed">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#171d21">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa de la inundación"></div>
 <p id="carga" role="status">Cargando el mapa…</p>
 
+<!-- En el teléfono el buscador va arriba del mapa y la regla, dentro de la hoja: los mueve mapa.js -->
 <main id="panel">
-  <button id="asa" type="button" aria-expanded="false" aria-controls="cuerpo"><span class="oculto">Ver más o menos detalles</span></button>
-  <header>
+  <button id="asa" type="button" aria-expanded="false" aria-controls="resto"><span class="oculto">Ver más o menos detalles</span></button>
+  <header id="cabeza">
     <h1>Crecida en Asunción</h1>
     <div id="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
       <label class="oculto" for="q">Buscar un barrio, una calle o un refugio</label>
-      <input id="q" type="search" placeholder="Buscar barrio, calle o refugio" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="res">
+      <input id="q" type="search" placeholder="Buscar barrio, calle o refugio" autocomplete="off" autocorrect="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="res">
       <ul id="res" role="listbox" hidden></ul>
     </div>
   </header>
@@ -33,89 +37,86 @@
     <p id="cuando">El río está en</p>
     <p id="nivel">&nbsp;</p>
     <p id="estado"></p>
+    <p id="breve"></p>
+    <button id="volver" type="button" hidden>Volver</button>
   </section>
 
-  <div id="presets" role="group" aria-label="Niveles de referencia">
-    <button type="button" id="pHoy">Hoy</button>
-    <button type="button" id="pPrev">Previsto</button>
-    <button type="button" data-n="9.01">Récord 1983</button>
-    <button type="button" id="play">Ver día a día</button>
-  </div>
-  <p id="pista"><b>¿Y tu casa?</b> Buscá tu barrio o tu calle, o tocala en el mapa, y vas a ver con qué nivel le llegaría el agua.</p>
+  <div id="resto">
+    <div id="presets" role="group" aria-label="Niveles de referencia">
+      <button type="button" id="pHoy">Hoy</button>
+      <button type="button" id="pPrev">Previsto</button>
+      <button type="button" data-n="9.01">Récord 1983</button>
+      <button type="button" id="play">Ver día a día</button>
+    </div>
+    <p id="pista"><b>¿Y tu casa?</b> Buscá tu barrio o tu calle, o tocala en el mapa, y vas a ver con qué nivel le llegaría el agua.</p>
 
-  <dl id="cifras">
-    <div><dd id="fHog"></dd><dt>hogares alcanzados</dt><p id="dHog"></p></div>
-    <div><dd id="fKm"></dd><dt>km² de tierra bajo agua</dt><p id="dKm"></p></div>
-    <div><dd id="fEd"></dd><dt>casas y edificios</dt><p id="dEd"></p></div>
-  </dl>
+    <dl id="cifras">
+      <div><dd id="fHog"></dd><dt>hogares alcanzados</dt><p id="dHog"></p></div>
+      <div><dd id="fKm"></dd><dt>km² de tierra bajo agua</dt><p id="dKm"></p></div>
+      <div><dd id="fEd"></dd><dt>casas y edificios</dt><p id="dEd"></p></div>
+    </dl>
 
-  <div id="cuerpo">
-    <ul id="clave" aria-label="Colores del mapa">
-      <li><i class="rio"></i>Río y lagunas de siempre</li>
-      <li><i class="hoy"></i>Inundado, visto por satélite</li>
-      <li><i class="est"></i>Inundado, estimado</li>
-      <li id="claveMas"><i class="mas"></i>Lo que se sumaría al nivel actual</li>
-    </ul>
+    <div id="cuerpo">
+      <ul id="clave" aria-label="Colores del mapa">
+        <li><i class="rio"></i>Río y lagunas de siempre</li>
+        <li><i class="hoy"></i>Inundado, visto por satélite</li>
+        <li><i class="est"></i>Inundado, estimado</li>
+        <li id="claveMas"><i class="mas"></i>Lo que se sumaría al nivel actual</li>
+      </ul>
 
-    <section>
-      <h2>El río desde noviembre</h2>
-      <p class="nota">Tocá un día para ver el mapa con ese nivel.</p>
-      <svg id="serie" role="img"></svg>
-    </section>
+      <section id="novedades">
+        <h2>Novedades</h2>
+        <ul></ul>
+      </section>
 
-    <section>
-      <h2>Barrios con más hogares alcanzados</h2>
-      <ol id="top"></ol>
-    </section>
+      <section>
+        <h2>El río desde noviembre</h2>
+        <p class="nota">Tocá un día para ver el mapa con ese nivel.</p>
+        <svg id="serie" role="img"></svg>
+      </section>
 
-    <section id="capas">
-      <h2>Qué mostrar</h2>
-      <label><input type="checkbox" id="cRep" checked> Lugares reportados</label>
-      <label><input type="checkbox" id="cRef"> Refugios</label>
-      <label><input type="checkbox" id="c3d"> Edificios en 3D</label>
-      <fieldset>
-        <legend>Fondo</legend>
-        <label><input type="radio" name="fondo" id="f0" value="" checked> Mapa</label>
-        <label><input type="radio" name="fondo" id="f1" value="foto1113"> Foto del 13/11, antes</label>
-        <label><input type="radio" name="fondo" id="f2" value="foto1213"> Foto del 13/12, con 6,63 m</label>
-      </fieldset>
-    </section>
+      <section>
+        <h2>Barrios con más hogares alcanzados</h2>
+        <ol id="top"></ol>
+      </section>
 
-    <section id="metodo">
-      <details>
-        <summary>Cómo se calcula hasta dónde llega el agua</summary>
-        <p>El nivel del río se actualiza solo con el dato diario de SIAGUAPY. La zona inundada se calcula con ese nivel, no con una foto del día: la última pasada del satélite que se usó es del 19 de diciembre. Cuando el río baja, en los bajos el agua suele tardar más en irse.</p>
-        <p>Hasta 8,07 m, la regla sigue agua que se vio de verdad. Se usaron cuatro pasadas de radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos imágenes ópticas Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.</p>
-        <p>Entre las casas el satélite no ve el agua, así que ahí se estima con la altura del terreno. Ese ajuste se controló con los barrios que ya reportaron agua y con los refugios ocupados, que tienen que quedar secos.</p>
-        <p>Por encima de 8,07 m todo es estimación: si el río sube 10 cm, se supone que el agua sube 10 cm en toda la zona.</p>
-        <p>De 10 a 30 m los niveles son improbables: el agua se desparramaría por el Chaco mucho antes de subir tanto. Sirven para comparar qué tan alto está cada lugar.</p>
-        <p>En cada barrio, “las primeras casas” son el 5&nbsp;% más bajo.</p>
-        <p>Los hogares son los del censo 2022 de cada barrio, repartidos según los edificios que figuran en OpenStreetMap.</p>
-      </details>
-      <details>
-        <summary>Qué tan confiable es</summary>
-        <p>Para probar el método se lo calibró solo con el río a 5,32 m y se le pidió predecir la inundación del 19 de diciembre, con 8,07 m. Detectó cerca de dos tercios de lo que se inundó, y algo más de la mitad de lo que marcó estaba de verdad inundado. Saltos más cortos, como de 8,07 a 8,75 m, deberían salir mejor, pero no hay con qué comprobarlo todavía.</p>
-        <p>El error de altura ronda 1 m. Sirve para comparar barrios y niveles, no para decidir sobre una casa.</p>
-        <p>No tiene en cuenta la lluvia, los desagües que rebalsan, las bombas ni las defensas. Tampoco la corriente del río.</p>
-        <p>Los hogares alcanzados no son familias evacuadas. Para el 19 de diciembre, con 8,07 m, el cálculo da menos que las 11.056 familias en refugios que informaba el portal municipal.</p>
-        <p><strong>No es un mapa oficial.</strong> Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.</p>
-      </details>
-      <details>
-        <summary>Fuentes</summary>
-        <ul>
-          <li>Nivel del río: <a href="https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php">Meteorología</a> y <a href="https://siaguapy.mades.gov.py/historico-datos/12/asuncion">SIAGUAPY, MADES</a></li>
-          <li>Pronóstico del 17/12, de 8,39 a 9,12 m para el 24/12: <a href="https://www.lanacion.com.py/pais/2026/12/17/meteorologia-anuncio-que-el-rio-paraguay-llegaria-a-875-metros-en-asuncion-para-navidad/">Meteorología, en La Nación</a></li>
-          <li>Refugios: <a href="https://emergencia.asuncion.gov.py/">Portal Municipal de Emergencia</a></li>
-          <li>Barrios y hogares, censo 2022: <a href="https://portalgeoestad.ine.gov.py/">INE</a></li>
-          <li>Agua: contiene datos modificados de Copernicus Sentinel 2026</li>
-          <li>Altura: Copernicus DEM GLO-30, © DLR y Airbus, provisto por la Unión Europea y la ESA</li>
-          <li>Calles y edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>, con teselas de <a href="https://openfreemap.org/">OpenFreeMap</a> y esquema <a href="https://openmaptiles.org/">OpenMapTiles</a></li>
-          <li>Cada lugar reportado enlaza a su nota</li>
-        </ul>
-      </details>
-    </section>
-    <p id="emer"><b>Emergencias</b> 911 Policía · 132 Bomberos · 141 SEME</p>
-    <p class="nota">El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite, los reportes y los refugios son del 19 de diciembre de 2026.</p>
+      <section id="metodo">
+        <details>
+          <summary>Cómo se calcula hasta dónde llega el agua</summary>
+          <p>El nivel del río se actualiza solo, con el dato diario de SIAGUAPY o de Meteorología. La zona inundada se calcula con ese nivel, no con una foto del día: la última pasada del satélite que se usó es del 19 de diciembre. Cuando el río baja, en los bajos el agua suele tardar más en irse.</p>
+          <p>Hasta 8,07 m, la regla sigue agua que se vio de verdad. Se usaron cuatro pasadas de radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos imágenes ópticas Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.</p>
+          <p>Entre las casas el satélite no ve el agua, así que ahí se estima con la altura del terreno. Ese ajuste se controló con los barrios que ya reportaron agua y con los refugios ocupados, que tienen que quedar secos.</p>
+          <p>Por encima de 8,07 m todo es estimación: si el río sube 10 cm, se supone que el agua sube 10 cm en toda la zona.</p>
+          <p>De 10 a 30 m los niveles son improbables: el agua se desparramaría por el Chaco mucho antes de subir tanto. Sirven para comparar qué tan alto está cada lugar.</p>
+          <p>En cada barrio, “las primeras casas” son el 5&nbsp;% más bajo.</p>
+          <p>Los hogares son los del censo 2022 de cada barrio, repartidos según los edificios que figuran en OpenStreetMap.</p>
+        </details>
+        <details>
+          <summary>Qué tan confiable es</summary>
+          <p>Para probar el método se lo calibró solo con el río a 5,32 m y se le pidió predecir la inundación del 19 de diciembre, con 8,07 m. Detectó cerca de dos tercios de lo que se inundó, y algo más de la mitad de lo que marcó estaba de verdad inundado. Saltos más cortos, como de 8,07 a 8,75 m, deberían salir mejor, pero no hay con qué comprobarlo todavía.</p>
+          <p>El error de altura ronda 1 m. Sirve para comparar barrios y niveles, no para decidir sobre una casa.</p>
+          <p>No tiene en cuenta la lluvia, los desagües que rebalsan, las bombas ni las defensas. Tampoco la corriente del río.</p>
+          <p>Los hogares alcanzados no son familias evacuadas. Para el 19 de diciembre, con 8,07 m, el cálculo da menos que las 11.056 familias en refugios que informaba el portal municipal.</p>
+          <p><strong>No es un mapa oficial.</strong> Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.</p>
+        </details>
+        <details>
+          <summary>Fuentes</summary>
+          <ul>
+            <li>Nivel del río: <a href="https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php">Meteorología</a> y <a href="https://siaguapy.mades.gov.py/historico-datos/12/asuncion">SIAGUAPY, MADES</a></li>
+            <li>Pronóstico del 17/12, de 8,39 a 9,12 m para el 24/12: <a href="https://www.lanacion.com.py/pais/2026/12/17/meteorologia-anuncio-que-el-rio-paraguay-llegaria-a-875-metros-en-asuncion-para-navidad/">Meteorología, en La Nación</a></li>
+            <li>Refugios, al 19/12: <a href="https://emergencia.asuncion.gov.py/">Portal Municipal de Emergencia</a></li>
+            <li>Barrios y hogares, censo 2022: <a href="https://portalgeoestad.ine.gov.py/">INE</a></li>
+            <li>Agua y foto del 13/12: contienen datos modificados de Copernicus Sentinel 2026</li>
+            <li>Foto del 6/11: CBERS-4A, de <a href="https://www.gov.br/inpe/">INPE, Brasil</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, con el color ajustado</li>
+            <li>Altura: Copernicus DEM GLO-30, © DLR y Airbus, provisto por la Unión Europea y la ESA</li>
+            <li>Calles y edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>, con teselas de <a href="https://openfreemap.org/">OpenFreeMap</a> y esquema <a href="https://openmaptiles.org/">OpenMapTiles</a></li>
+            <li>Cada lugar reportado enlaza a su nota</li>
+          </ul>
+        </details>
+      </section>
+      <p id="emer"><b>Emergencias</b> <a href="tel:911">911</a> Policía · <a href="tel:132">132</a> Bomberos · <a href="tel:141">141</a> SEME</p>
+      <p class="nota">El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite y los refugios son del 19 de diciembre de 2026; los reportes, del 20.</p>
+    </div>
   </div>
 </main>
 
@@ -127,11 +128,35 @@
     <div id="mano"><span id="manoN"></span></div>
   </div>
 </div>
+
+<!-- Accesos rápidos: MapLibre los ubica junto a sus controles -->
+<div id="botones" class="maplibregl-ctrl maplibregl-ctrl-group">
+  <button type="button" id="bCapas" aria-expanded="false" aria-controls="capas" title="Capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 9 5-9 5-9-5z"/><path d="m4 13 8 4.5 8-4.5"/><path d="m4 16.7 8 4.5 8-4.5"/></svg><span>Capas</span></button>
+  <button type="button" id="bAca" title="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="lleno" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg><span class="oculto">Mi ubicación</span></button>
+</div>
+
+<div id="capas" role="dialog" aria-label="Capas del mapa" hidden>
+  <fieldset>
+    <legend>Tipo de mapa</legend>
+    <label><input type="radio" name="fondo" value="" checked><svg viewBox="0 0 80 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h80v64H0z"/><path class="r" d="M-4 46C10 40 14 14 34 12S60 4 70-6h-90z"/><path class="c" d="M8 68 46 8M30 70 84 14M20 34l50 34M44 14l44 26M34 30l34-34"/></svg><b>Mapa</b><small>Calles</small></label>
+    <label><input type="radio" name="fondo" value="antes"><img src="capas/mini-antes.webp" alt="" width="160" height="128"><b>Satélite</b><small>6/11, antes</small></label>
+    <label><input type="radio" name="fondo" value="crecida"><img src="capas/mini-crecida.webp" alt="" width="160" height="128"><b>Crecida</b><small>13/12, 6,63 m</small></label>
+  </fieldset>
+  <fieldset class="ver">
+    <legend>Mostrar</legend>
+    <label><input type="checkbox" id="cRep" checked> Lugares reportados</label>
+    <label><input type="checkbox" id="cRef"> Refugios</label>
+    <label><input type="checkbox" id="c3d"> Edificios en 3D</label>
+  </fieldset>
+</div>
+
+<p id="sello" hidden></p>
+<p id="aviso" role="status" hidden></p>
 <div id="cursor" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
-<script src="datos/lugares.js"></script>
+<script src="datos/lugares.js?v=8"></script>
 <script src="datos/nivel.js"></script>
-<script src="mapa.js"></script>
+<script src="mapa.js?v=8"></script>
 </body>
 </html>
