@@ -5,3 +5,5 @@ Thumbs.db
 .venv/
 /descargas/
 reportes/.wrangler/
+supabase/.temp/
+supabase/.branches/

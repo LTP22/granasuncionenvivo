@@ -1,23 +1,41 @@
-// Prueba local del servicio, sin Cloudflare ni instalar nada: node reportes/prueba.mjs
-// Guarda todo en memoria. En el mapa local se usa con ?reportes=http://localhost:8795 y se revisa en /revisar
+// Prueba local del servicio de reportes, sin Supabase ni instalar nada: node reportes/prueba.mjs
+// Corre el mismo código que Supabase, pero guarda todo en memoria. Imita las direcciones de Supabase en http://localhost:8795.
+// Mapa: http://localhost:8794/?reportes=http://localhost:8795 · Revisión: http://localhost:8794/revisar.html?reportes=http://localhost:8795
 import {createServer} from 'node:http';
-import {DatabaseSync} from 'node:sqlite';
-import {readFile} from 'node:fs/promises';
-import servicio from './servidor.js';
+import {crear} from '../supabase/functions/reportes/servicio.js';
 
-const base = new DatabaseSync(':memory:'), fotos = new Map(), golpes = new Map();
-const consulta = (sql, v = []) => ({bind: (...x) => consulta(sql, x), run: async () => base.prepare(sql).run(...v), first: async () => base.prepare(sql).get(...v) ?? null, all: async () => ({results: base.prepare(sql).all(...v)})});
-const env = {
-  ORIGENES: process.env.ORIGENES ?? 'http://localhost:8794', MAPA: 'http://localhost:8795/mapa',
-  CLAVE: process.env.CLAVE ?? 'clave-de-prueba-local',         // solo para esta prueba: la de verdad se carga en Cloudflare
-  DB: {prepare: sql => consulta(sql), batch: q => Promise.all(q.map(x => x.run()))},
-  FOTOS: {put: async (k, v) => void fotos.set(k, v), get: async k => fotos.get(k) ?? null, delete: async k => void fotos.delete(k)},
-  LIMITE: {limit: async ({key}) => { const t = Date.now(), g = (golpes.get(key) ?? []).filter(x => t - x < 6e4); golpes.set(key, [...g, t]); return {success: g.length < 6} }},
-};
+const filas = new Map(), archivos = new Map();
+const ver = f => [...filas.values()].filter(f);
+const atender = crear({
+  clave: process.env.CLAVE ?? 'clave-de-prueba-local',         // solo para esta prueba: la de verdad se carga en Supabase
+  origenes: (process.env.ORIGENES ?? 'http://localhost:8794').split(','),
+  base: {
+    insertar: async r => void filas.set(r.id, {...r, publicado: false}),
+    pendientes: async () => ver(r => !r.publicado).length,
+    desde: async iso => ver(r => r.fecha > iso).length,
+    lista: async iso => ver(r => r.fecha > iso).sort((a, b) => a.publicado - b.publicado || b.fecha.localeCompare(a.fecha)).slice(0, 400),
+    publicados: async iso => ver(r => r.publicado && r.fecha > iso).sort((a, b) => b.fecha.localeCompare(a.fecha)).map(({id, fecha, lat, lon, agua}) => ({id, fecha, lat, lon, agua})),
+    uno: async id => filas.get(id) ?? null,
+    publicar: async id => { filas.get(id).publicado = true },
+    borrar: async ids => ids.forEach(i => filas.delete(i)),
+    vencidos: async (a, b) => ver(r => r.publicado ? r.fecha < a : r.fecha < b).map(({id, publicado}) => ({id, publicado})),
+  },
+  fotos: {
+    subir: async (balde, ruta, bytes, {tipo, cache}) => void archivos.set(`${balde}/${ruta}`, {bytes: Buffer.from(bytes), tipo, cache}),
+    bajar: async (balde, ruta) => archivos.get(`${balde}/${ruta}`)?.bytes ?? null,
+    borrar: async (balde, rutas) => rutas.forEach(r => archivos.delete(`${balde}/${r}`)),
+  },
+});
+
 createServer(async (q, s) => {
-  const m = q.url.match(/^\/mapa\/((?:capas\/niveles\.png)|(?:datos\/(?:nivel\.js|barrios\.json)))$/);   // lo que la página de revisión lee del mapa
-  if (m) return s.end(await readFile(new URL(`../${m[1]}`, import.meta.url)));
+  const publico = q.url.match(/^\/storage\/v1\/object\/public\/publico\/([\w./-]+)$/);   // como el lugar público de Supabase
+  if (publico) {
+    const a = archivos.get(`publico/${publico[1]}`);
+    s.writeHead(a ? 200 : 404, {'content-type': a?.tipo ?? 'text/plain', 'cache-control': a?.cache ?? 'no-store', 'access-control-allow-origin': '*'});
+    return s.end(a?.bytes ?? 'No existe');
+  }
+  if (!q.url.startsWith('/functions/v1/reportes')) { s.writeHead(404); return s.end() }
   const partes = []; for await (const p of q) partes.push(p);
-  const r = await servicio.fetch(new Request(`http://localhost:8795${q.url}`, {method: q.method, headers: q.headers, body: partes.length ? Buffer.concat(partes) : undefined}), env);
+  const r = await atender(new Request(`http://localhost:8795${q.url}`, {method: q.method, headers: {...q.headers, 'x-forwarded-for': '127.0.0.1'}, body: partes.length ? Buffer.concat(partes) : undefined}));
   s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
-}).listen(8795, '127.0.0.1', () => console.log('http://localhost:8795/revisar'));
+}).listen(8795, '127.0.0.1', () => console.log('Servicio de prueba en http://localhost:8795'));

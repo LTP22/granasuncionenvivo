@@ -39,6 +39,17 @@ python -m http.server 8000
 
 Después entrá a <http://localhost:8000>. La biblioteca del mapa y las letras se bajan de internet.
 
+### Archivos grandes desde jsDelivr
+
+En la página publicada, los archivos grandes que casi no cambian (la capa de niveles, los barrios, las calles, el mapa base y las fotos) salen de [jsDelivr](https://www.jsdelivr.com), que copia este repositorio y los sirve gratis desde cerca de cada visitante. Así GitHub Pages solo entrega la página y lo que cambia todos los días. Si jsDelivr no responde, el mapa usa los archivos de GitHub Pages.
+
+jsDelivr los toma de una etiqueta del repositorio, `datos-1`, que no cambia. Si se rehace el cálculo, hay que crear una etiqueta nueva sobre el commit con los archivos nuevos y poner su nombre en `CDN`, al principio de `mapa.js`:
+
+```
+git tag datos-2
+git push origin datos-2
+```
+
 ## Cómo se calcula
 
 1. **Hasta 8,07 m** se usa agua observada: cuatro pasadas del radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos fotos de Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.
@@ -57,7 +68,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | Ruta | Contenido |
 |---|---|
 | `index.html`, `estilo.css`, `mapa.js` | La página |
-| `capas/niveles.png` | Nivel del río con el que se inunda cada punto |
+| `capas/niveles.png`, `capas/niveles.webp` | Nivel del río con el que se inunda cada punto. La página usa el WebP, que es la misma imagen pero pesa un 25 % menos |
 | `capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
 | `capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros. Donde el suelo estaba seco y sin cambios, suma el detalle de 2 m de la foto del 6 de noviembre |
 | `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
@@ -68,7 +79,7 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 | `datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
-| `datos/reportes.js`, `reportes/` | Reportes de vecinos: dirección del servicio y su código. [Cómo se revisan y qué se guarda](reportes/README.md) |
+| `datos/reportes.js`, `supabase/`, `revisar.html`, `reportes/` | Reportes de vecinos: dirección del servicio, su código, la página para revisarlos y una prueba local. [Cómo se revisan y qué se guarda](reportes/README.md) |
 | `calculo/` | Programas que calculan hasta dónde llega el agua |
 | `.github/workflows/nivel.yml` | Tarea que actualiza el nivel del río |
 

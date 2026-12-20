@@ -24,6 +24,19 @@ const ANIOS = (() => {
 // Fotos de fondo: carpeta, último nivel de detalle, qué tanto se pinta el agua encima y qué dice el cartel
 const FOTOS = {antes: {z: 15, agua: .52, dice: 'Foto del 6/11, antes de la crecida'}, crecida: {z: 15, agua: .26, dice: 'Foto del 13/12, con el río en 6,63 m. Detalle de calles y techos: 6/11'}};
 const V = new URL(document.currentScript.src).search;          // misma versión que la página: los datos no se mezclan con los guardados de antes
+// Los archivos grandes que no cambian salen de jsDelivr, que copia este repositorio y los sirve gratis desde cerca de cada visitante.
+// Van fijados a una etiqueta del repositorio: al cambiarlos hay que crear otra y ponerla acá. Si jsDelivr falla, se usan los de esta página
+let CDN = location.hostname === 'localhost' ? '' : 'https://cdn.jsdelivr.net/gh/LTP22/granasuncionenvivo@datos-1/';
+const ACA = new URL('.', location.href).href;                   // la carpeta de la página, sin lo que venga después de ? o #
+let sinCdn = () => { CDN = '' };
+async function traer(ruta, version = '') {
+  if (CDN) {
+    const corta = new AbortController(), t = setTimeout(() => corta.abort(), 8000);   // corta solo si no empieza a llegar
+    try { const r = await fetch(CDN + ruta, {signal: corta.signal}); if (r.ok) return r } catch {} finally { clearTimeout(t) }
+    if (CDN) { console.warn('jsDelivr no respondió: se usan los archivos de esta página'); sinCdn() }
+  }
+  return fetch(ruta + version);
+}
 const $ = id => document.getElementById(id);
 const raiz = document.documentElement;
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -41,6 +54,7 @@ let nivel = HOY, dia = null, anio = null, foto = '', resumen = null, barrios = [
 let apartado = '';                                             // el que se está viendo; vacío es el mapa
 // Servicio de reportes de vecinos. En la computadora se puede probar con otro
 const SERVICIO = location.hostname === 'localhost' && new URLSearchParams(location.search).get('reportes') || REPORTES;
+const RECIBE = SERVICIO + '/functions/v1/reportes', PUBLICO = SERVICIO + '/storage/v1/object/public/publico/';   // el servicio y lo ya autorizado
 let gente = [], reporta = false, marcando = false, marcar = () => {}, reportarEn = () => {};
 
 // ---------- Tema ----------
@@ -56,7 +70,7 @@ raiz.toggleAttribute('data-oscuro', oscuro());
 
 // ---------- Teselas del mapa base: paquetes JSON propios ----------
 const paquetes = {};
-const paquete = n => paquetes[n] ??= fetch(`datos/teselas/${n}.json`).then(r => r.ok ? r.json() : []).then(a => new Map(a)).catch(() => { delete paquetes[n]; return new Map() });
+const paquete = n => paquetes[n] ??= traer(`datos/teselas/${n}.json`).then(r => r.ok ? r.json() : []).then(a => new Map(a)).catch(() => { delete paquetes[n]; return new Map() });
 maplibregl.addProtocol('osm', async ({url}) => {
   const [z, x, y] = url.slice(6).split('/').map(Number);
   const p = await paquete(z < 13 ? 'base' : z === 13 ? 'z13' : `z14-${Math.floor(x / 3)}-${Math.floor(y / 3)}`);
@@ -102,11 +116,12 @@ const map = new maplibregl.Map({
   style: {version: 8, sources: {
     osm: {type: 'vector', tiles: ['osm://{z}/{x}/{y}'], minzoom: 8, maxzoom: 14, bounds: [O - .02, S - .02, E + .02, N + .02], attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · OpenMapTiles · Copernicus'},
     barrios: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
-    ...Object.fromEntries(Object.entries(FOTOS).map(([f, {z}]) => [f, {type: 'raster', tiles: [new URL(`capas/foto-${f}/`, location.href).href + '{z}/{x}/{y}.webp'], tileSize: devicePixelRatio >= 1.5 ? 256 : 512, minzoom: 9, maxzoom: z, bounds: [O, S, E, N],
+    ...Object.fromEntries(Object.entries(FOTOS).map(([f, {z}]) => [f, {type: 'raster', tiles: [(CDN || ACA) + `capas/foto-${f}/{z}/{x}/{y}.webp`], tileSize: devicePixelRatio >= 1.5 ? 256 : 512, minzoom: 9, maxzoom: z, bounds: [O, S, E, N],
       attribution: 'Foto: <a href="https://www.gov.br/inpe/">CBERS-4A, INPE</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>'}]))
   }, layers: capas().filter(c => c.type !== 'symbol')}
 });
 map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
+sinCdn = () => { CDN = ''; for (const f in FOTOS) map.getSource(f)?.setTiles([ACA + `capas/foto-${f}/{z}/{x}/{y}.webp`]) };
 map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'bottom-right');
 map.addControl({onAdd: () => $('botones'), onRemove() {}}, 'bottom-right');
 for (const t of ['rotate', 'pitch']) map.on(t, () => document.body.classList.toggle('girado', Math.abs(map.getBearing()) > .5 || map.getPitch() > .5));   // en el teléfono la brújula aparece solo si hace falta
@@ -117,7 +132,7 @@ const datos = {w: 0, h: 0, rg: null};                          // R: nivel = 1 +
 const mx = lo => (lo + 180) / 360, my = la => .5 - Math.asinh(Math.tan(la * Math.PI / 180)) / (2 * Math.PI);
 const X0 = mx(O), Y0 = my(N), AW = mx(E) - X0, AH = my(S) - Y0;
 async function leerNiveles() {
-  const r = await fetch('capas/niveles.png');
+  const r = await traer('capas/niveles.webp', V);
   if (!r.ok) throw new Error('No se pudo leer la capa de niveles');
   const im = await createImageBitmap(await r.blob(), {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
   const w = datos.w = im.width, h = datos.h = im.height, rg = new Uint8Array(w * h * 4), paso = 512;
@@ -505,12 +520,12 @@ function fichaBarrio(b) {
 // ---------- Globos ----------
 const globo = new maplibregl.Popup({maxWidth: '310px', offset: 10, focusAfterOpen: false, closeOnClick: false});
 globo.on('close', () => map.setFilter('barrioSel', ['==', ['id'], -1]));
-// En el teléfono, corre el mapa para que el globo entre entre el buscador, los botones y la hoja
+// Corre el mapa para que el globo entre entero: en el teléfono entre el buscador, los botones y la hoja; en la computadora, entre la barra de arriba, la regla y los créditos
 function acomodar() {
   document.body.classList.add('globo');
-  if (!chico.matches) return;
-  const g = globo.getElement().getBoundingClientRect(), der = innerWidth - 64, aba = innerHeight - hoja.baja - 10;
-  const dx = g.right > der ? g.right - der : g.left < 10 ? g.left - 10 : 0, dy = g.top < 70 ? g.top - 70 : g.bottom > aba ? g.bottom - aba : 0;
+  const g = globo.getElement().getBoundingClientRect(), der = innerWidth - (chico.matches ? 64 : 100), aba = innerHeight - (chico.matches ? hoja.baja + 10 : 52);
+  const izq = chico.matches ? 10 : panel.getBoundingClientRect().right + 12;
+  const dx = g.right > der ? g.right - der : g.left < izq ? g.left - izq : 0, dy = g.top < 70 ? g.top - 70 : g.bottom > aba ? g.bottom - aba : 0;
   if (dx || dy) map.panBy([dx, dy], {duration: quieto ? 0 : 300});
 }
 globo.on('close', () => document.body.classList.remove('globo'));
@@ -689,7 +704,7 @@ function ordenar(lista) {
   gente = [...m.values()];
 }
 function fichaGente(r) {
-  const p = enPunto(r.lon, r.lat), hay = r.agua !== 'seco', mapa = p ? p.n <= HOY : hay, u = `${esc(SERVICIO)}/foto/${esc(r.id)}`, n = r.antes.length;
+  const p = enPunto(r.lon, r.lat), hay = r.agua !== 'seco', mapa = p ? p.n <= HOY : hay, u = `${esc(PUBLICO)}fotos/${esc(r.id)}.jpg`, n = r.antes.length;
   return `<h3>${DICE[r.agua]}</h3><p class="nota">${esc(lugarDe(r))} · ${hace(r.fecha)}</p><a class="foto" href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Foto mandada por un vecino"></a>${mapa !== hay ? `<p>El mapa lo calcula ${mapa ? 'con agua' : 'seco'}: ahí puede estar equivocado.</p>` : ''}<p class="nota">Reporte de un vecino, revisado antes de publicarse.${n ? ` Hay ${n} más de este lugar.` : ''}</p><button type="button" class="dos" data-rep>Reportar cómo está ahora</button>`;
 }
 function pintarGente() {
@@ -701,7 +716,9 @@ $('genL').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { cons
 const genteGeo = () => puntos(gente, r => ({c: [r.lon, r.lat], t: r.agua === 'seco' ? 'g-seco' : 'g-agua', n: AGUA[r.agua], v: Date.now() - new Date(r.fecha) > 48 * 36e5}));
 async function traerGente() {
   if (!SERVICIO) return;
-  const d = await (await fetch(SERVICIO + '/reportes')).json(); ordenar(d.reportes);
+  // La lista es un archivo que se rehace al autorizar o borrar: las visitas no tocan el servicio. Antes del primero, el servicio dice si recibe
+  const r = await fetch(PUBLICO + 'reportes.json'), d = r.ok ? await r.json() : {...await (await fetch(RECIBE)).json(), reportes: []};
+  ordenar(d.reportes);
   const gota = (nombre, fondo, dibujo) => {                    // con punta, para no confundirlos con los avisos oficiales
     const k = 3, c = document.createElement('canvas'); c.width = 30 * k; c.height = 34 * k; const g = c.getContext('2d'); g.scale(k, k);
     g.beginPath(); g.arc(15, 14, 11, Math.PI * .8, Math.PI * .2); g.lineTo(15, 31.5); g.closePath(); g.fillStyle = fondo; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.stroke();
@@ -805,7 +822,7 @@ if (SERVICIO) {
       d.append('acepto', 'si'); d.append('foto', foto, 'foto.jpg'); d.append('gps', conGps ? 'si' : 'no');
       if (datosFoto.fecha) d.append('tomada', Math.round((Date.now() - datosFoto.fecha) / 6e4));
       if (datosFoto.lugar) d.append('lejos', Math.round(Math.hypot((datosFoto.lugar[0] - lon) * 100600, (datosFoto.lugar[1] - lat) * 110800)));
-      const r = await fetch(SERVICIO + '/reportes', {method: 'POST', body: d, signal: AbortSignal.timeout(60000)}), x = await r.json().catch(() => ({}));
+      const r = await fetch(RECIBE, {method: 'POST', body: d, signal: AbortSignal.timeout(60000)}), x = await r.json().catch(() => ({}));
       if (!r.ok) return error(x.error ?? 'No se pudo enviar. Probá de nuevo.');
       quitarFoto(); donde = null; pin.remove(); $('repC').reset(); dice(''); for (const y of ['repAca', 'repMar']) $(y).setAttribute('aria-pressed', false); $('repC').scrollTop = 0;
       cerrarTarjeta(); avisar('Gracias. Lo comprobamos antes de sumarlo al mapa, para no mostrar información falsa.', 8000);
@@ -936,12 +953,12 @@ const temaObs = new MutationObserver(tema); temaObs.observe(raiz, {attributes: t
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tema);
 
 // ---------- Arranque ----------
-const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json() });
+const json = u => traer(u, V).then(r => { if (!r.ok) throw new Error(u); return r.json() });
 const listo = new Promise(r => map.isStyleLoaded() ? r() : map.once('style.load', r));   // no espera a las teselas
 const fuentes = Promise.race([new Promise(r => setTimeout(r, 3000)), Promise.all([document.fonts.load('500 16px Barlow'), document.fonts.load('600 16px Barlow'), document.fonts.load('700 27px "Barlow Semi Condensed"')]).catch(() => {})]);
 ubicar(); leer(); ruta();
 (async () => {
-  const [, res0, geo, calles] = await Promise.all([leerNiveles(), json('datos/niveles.json' + V), json('datos/barrios.json' + V), json('datos/calles.json' + V), fuentes]);
+  const [, res0, geo, calles] = await Promise.all([leerNiveles(), json('datos/niveles.json'), json('datos/barrios.json'), json('datos/calles.json'), fuentes]);
   resumen = res0;
   barrios = geo.features.map(f => { const g = f.geometry.coordinates, x = g.flatMap(p => p[0].map(a => a[0])), y = g.flatMap(p => p[0].map(a => a[1])); return {id: f.id, n: f.properties.n, d: f.properties.d, h: f.properties.h, c: f.properties.c ?? new Array(81).fill(0), f: f.properties.f, n5: f.properties.q?.[0], n50: f.properties.q?.[1], g, q: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]} });
   lugares = [...barrios.map(b => ({n: b.n, t: b.d, b, p: b.c.at(-1) ? 0 : b.d === 'Asunción' ? .05 : .4})), ...LUGARES.map(l => ({n: l[0], t: 'Lugar afectado', c: [l[3], l[2]], f: () => fichaLugar(l), p: .1})), ...AYUDA.donar.map(p => ({n: p[0], t: 'Donaciones', c: [p[3], p[2]], f: () => fichaPunto(p, 'Punto de donación'), p: .3})), ...AYUDA.salud.map(p => ({n: p[0], t: 'Salud', c: [p[3], p[2]], f: () => fichaPunto(p, 'Dispensario municipal'), p: .3})), ...REFS.map(r => ({n: r[0], t: 'Refugio', c: [+r[3], +r[2]], f: () => fichaRef(r), p: .3})), ...calles.map(c => ({n: c[0], t: 'Calle', c: [c[1], c[2]], p: .5}))].map(x => ({...x, k: llano(x.n)}));

@@ -1,7 +1,6 @@
-// Página para analizar cada reporte antes de autorizarlo: <dirección del servicio>/revisar
-// __MAPA__ se reemplaza por la dirección del mapa, de donde salen los niveles y los barrios para comparar.
-export default `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Revisar reportes</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Revisar reportes · Gran Asunción en Vivo</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; connect-src 'self' https://*.supabase.co http://localhost:8795; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:light dark;--papel:light-dark(#fff,#12181c);--fondo:light-dark(#eef2f4,#0b1013);--tinta:light-dark(#13222c,#e9f0f3);--suave:light-dark(#53646f,#9fb0b9);--linea:light-dark(#dde3e6,#2a353c);--bien:light-dark(#1e6b46,#6fcf9b);--ojo:light-dark(#b9320f,#ff8f75)}
 *{box-sizing:border-box}body{margin:0;padding:20px 16px 60px;background:var(--fondo);color:var(--tinta);font:16px/1.45 Barlow,system-ui,sans-serif}
@@ -13,27 +12,30 @@ article div{padding:12px 14px 14px;display:grid;gap:4px}small{color:var(--suave)
 article b{font-size:18px}article ul{display:grid;gap:6px;margin:8px 0;padding:10px 0;border-block:1px solid var(--linea);font-size:15px;line-height:1.35}
 article li{display:grid;grid-template-columns:20px 1fr}li::before{content:"–";color:var(--suave)}li.bien::before{content:"✓";color:var(--bien);font-weight:700}li.ojo::before{content:"!";color:var(--ojo);font-weight:700}li.ojo{color:var(--ojo)}
 article .fila{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 0}
-button,input{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 16px}button{cursor:pointer;font-weight:600;background:var(--fondo);color:inherit}
+button,input{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 16px}button{cursor:pointer;font-weight:600;background:var(--fondo);color:inherit;touch-action:manipulation}
 .si{background:var(--tinta);color:var(--papel);flex:1}button:disabled{opacity:.5}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}input{flex:1;min-width:200px;background:var(--papel);color:inherit;border:1px solid var(--linea)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}input{flex:1;min-width:200px;background:var(--papel);color:inherit;border:1px solid var(--linea);font-size:16px}
 #dice{margin-top:12px;min-height:1.5em}[hidden]{display:none!important}:focus-visible{outline:3px solid #3fa9d8;outline-offset:2px}
 </style></head><body><main>
 <h1>Revisar reportes</h1><p>Nada aparece en el mapa hasta que lo autorices. Mirá que la foto muestre lo que dice el reporte y que no tenga caras, chapas, nombres ni documentos. Las comprobaciones ayudan, pero no alcanzan solas.</p>
 <form id="entrar"><input type="password" id="clave" aria-label="Clave" placeholder="Clave" autocomplete="current-password" required><button class="si" style="flex:none">Entrar</button></form>
 <p id="dice" role="status"></p>
 <section id="todo" hidden><h2 id="t1"></h2><div id="lista"></div><h2 id="t2"></h2><div id="ya"></div></section>
-</main><script>
-const $=i=>document.getElementById(i),MAPA='__MAPA__',AGUA={seco:'Sin agua',piso:'El agua moja el piso',tobillo:'Agua al tobillo',rodilla:'Agua a la rodilla',cintura:'Agua a la cintura',mas:'Agua por encima de la cintura'};
+</main>
+<script src="datos/reportes.js"></script>
+<script>
+const $=i=>document.getElementById(i),AGUA={seco:'Sin agua',piso:'El agua moja el piso',tobillo:'Agua al tobillo',rodilla:'Agua a la rodilla',cintura:'Agua a la cintura',mas:'Agua por encima de la cintura'};
+const SERVICIO=(location.hostname==='localhost'&&new URLSearchParams(location.search).get('reportes'))||REPORTES,FUNCION=SERVICIO+'/functions/v1/reportes/revision';
 let clave=sessionStorage.getItem('clave')||'',mapa=null,todos=[];const huellas=new Map();
-const pedir=(u,m)=>fetch('/revision/'+u,{method:m||'GET',headers:{authorization:'Bearer '+clave}});
+const pedir=(u,m)=>fetch(FUNCION+u,{method:m||'GET',headers:{'x-clave':clave}});
 const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const m1=n=>n.toFixed(1).replace('.',',')+' m';
 const tiempo=m=>m<2?'unos segundos':m<60?Math.round(m)+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' días';
 
 // Los mismos datos que usa el mapa: a qué nivel se inunda cada punto, el río de hoy y los barrios
 async function traerMapa(){
-  const [png,txt,geo]=await Promise.all([fetch(MAPA+'/capas/niveles.png').then(r=>r.blob()),fetch(MAPA+'/datos/nivel.js').then(r=>r.text()),fetch(MAPA+'/datos/barrios.json').then(r=>r.json())]);
-  const im=await createImageBitmap(png,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),rio=JSON.parse(txt.match(/"valores":(\\[[^\\]]*\\])/)[1]).filter(x=>x!==null).at(-1);
+  const [img,txt,geo]=await Promise.all([fetch('capas/niveles.webp').then(r=>r.blob()),fetch('datos/nivel.js').then(r=>r.text()),fetch('datos/barrios.json').then(r=>r.json())]);
+  const im=await createImageBitmap(img,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),rio=JSON.parse(txt.match(/"valores":(\[[^\]]*\])/)[1]).filter(x=>x!==null).at(-1);
   const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true});
   const mx=lo=>(lo+180)/360,my=la=>.5-Math.asinh(Math.tan(la*Math.PI/180))/(2*Math.PI),x0=mx(-57.78),y0=my(-25.06),w=mx(-57.42)-x0,h=my(-25.5)-y0;
   const dentro=(p,a)=>{let d=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const [x,y]=a[i],[z,v]=a[j];if(y>p[1]!==v>p[1]&&p[0]<(z-x)*(p[1]-y)/(v-y)+x)d=!d}return d};
@@ -67,17 +69,18 @@ function ficha(r){
   const a=el('article'),img=el('img'),d=el('div'),f=el('div'),m=el('a','Ver el lugar en un mapa'),u=el('ul');
   const pintar=()=>u.replaceChildren(...comprobar(r).map(([c,t])=>{const l=el('li','',c);l.append(el('span',t));return l}));r.pintar=pintar;pintar();
   img.alt='Foto del reporte';img.onload=()=>{huellas.set(r.id,huella(img));todos.forEach(x=>x.pintar&&x.pintar())};
-  pedir('foto/'+r.id).then(x=>x.ok?x.blob():null).then(b=>{if(b)img.src=URL.createObjectURL(b);else img.alt='La foto todavía no está lista. Recargá en un minuto.'});
+  pedir('/foto/'+r.id).then(x=>x.ok?x.blob():null).then(b=>{if(b)img.src=URL.createObjectURL(b);else img.alt='La foto ya no está.'}).catch(()=>{img.alt='No se pudo traer la foto.'});
   m.href='https://www.google.com/maps?q='+r.lat+','+r.lon;m.target='_blank';m.rel='noopener noreferrer';f.className='fila';
-  const boton=(t,metodo,pregunta)=>{const b=el('button',t,metodo==='PUT'?'si':'');b.onclick=async()=>{if(pregunta&&!confirm(pregunta))return;b.disabled=true;const x=await pedir('reportes/'+r.id,metodo).catch(()=>null);if(x&&x.ok)cargar();else{b.disabled=false;$('dice').textContent='No se pudo guardar el cambio. Probá de nuevo.'}};f.append(b)};
+  const boton=(t,metodo,pregunta)=>{const b=el('button',t,metodo==='PUT'?'si':'');b.onclick=async()=>{if(pregunta&&!confirm(pregunta))return;b.disabled=true;const x=await pedir('/'+r.id,metodo).catch(()=>null);if(x&&x.ok)cargar();else{b.disabled=false;$('dice').textContent=x?(await x.json().catch(()=>({}))).error||'No se pudo guardar el cambio.':'Sin conexión. Probá de nuevo.'}};f.append(b)};
   if(!r.publicado)boton('Autorizar','PUT');
   boton(r.publicado?'Sacar del mapa y borrar':'Rechazar y borrar','DELETE','¿Borrar este reporte y su foto? No se puede deshacer.');
   const b=mapa?mapa.barrio(r):'';d.append(el('b',AGUA[r.agua]),el('small',(b?b+' · ':'')+new Date(r.fecha).toLocaleString('es-PY',{dateStyle:'medium',timeStyle:'short'})),u,m,f);a.append(img,d);return a;
 }
 async function cargar(){
+  if(!SERVICIO){$('dice').textContent='Los reportes no están conectados: falta la dirección en datos/reportes.js.';return}
   $('dice').textContent='Cargando…';
-  const x=await pedir('reportes').catch(()=>null);
-  if(!x||!x.ok){$('todo').hidden=true;$('entrar').hidden=false;$('dice').textContent=x?(await x.json()).error:'Sin conexión.';if(x&&x.status===401)sessionStorage.removeItem('clave');return}
+  const x=await pedir('').catch(()=>null);
+  if(!x||!x.ok){$('todo').hidden=true;$('entrar').hidden=false;$('dice').textContent=x?(await x.json().catch(()=>({}))).error||'El servicio no respondió.':'Sin conexión.';if(x&&x.status===401)sessionStorage.removeItem('clave');return}
   sessionStorage.setItem('clave',clave);$('entrar').hidden=true;
   todos=(await x.json()).reportes;if(!mapa)mapa=await traerMapa().catch(()=>null);
   $('todo').hidden=false;$('dice').textContent='';
@@ -87,4 +90,4 @@ async function cargar(){
 }
 $('entrar').onsubmit=e=>{e.preventDefault();clave=$('clave').value;$('clave').value='';cargar()};
 if(clave)cargar();
-</script></body></html>`;
+</script></body></html>

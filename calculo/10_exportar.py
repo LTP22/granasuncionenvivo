@@ -1,4 +1,4 @@
-"""Escribe lo que lee la página: capas/niveles.png, datos/barrios.json y datos/niveles.json.
+"""Escribe lo que lee la página: capas/niveles.png (y su copia en WebP), datos/barrios.json y datos/niveles.json.
 
 niveles.png, en Mercator: R = nivel, 1 + v/25 m; G = 255 visto por satélite, 128 reportado, 0 estimado;
 B = niveles altos, 10 + 140*(v/255)^2 m.
@@ -38,7 +38,8 @@ MF = float(sys.argv[3])
 fb = nd.map_coordinates(F, rc, order=1, mode='nearest')
 Bf = np.round(np.sqrt(np.clip((fb - 10) / (MF - 10), 0, 1)) * 255).astype('u1')
 print('L max', F.max(), 'p50/90/99/99.9', np.percentile(F, [50, 90, 99, 99.9]).round(1))
-Image.fromarray(np.dstack([v, G, Bf])).save(O + '/capas/niveles.png', optimize=True)
+im = Image.fromarray(np.dstack([v, G, Bf])); im.save(O + '/capas/niveles.png', optimize=True)
+im.save(O + '/capas/niveles.webp', lossless=True, quality=100, method=6, exact=True)   # la misma imagen, más liviana: es la que usa la página
 bl = np.load(D + 'edif.npy')
 built = np.load(D + 'aux.npz')['built'] & ~hab
 g = json.load(open(B + '/ine/barloc.json', encoding='utf-8'))['features']
@@ -126,6 +127,6 @@ for i, (a, b_, h, cur, geo, fic, qs) in enumerate(bar):
         fe.append(dict(type='Feature', id=i, properties=dict(n=' '.join((TILDES.get(p, p) for p in tc(a).split())), d=tc(b_), h=h, **{'c': cur} if cur[-1] > 0 else {}, **{'f': fic} if fic[-1] > 0 else {}, **{'q': qs} if qs else {}), geometry=dict(type='MultiPolygon', coordinates=ps)))
 open(O + '/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{"type":"FeatureCollection","features":[\n' + ',\n'.join((json.dumps(f, ensure_ascii=False, separators=(',', ':')) for f in fe)) + '\n]}\n')
 import os
-for f in ('capas/niveles.png', 'datos/barrios.json', 'datos/niveles.json'):
+for f in ('capas/niveles.png', 'capas/niveles.webp', 'datos/barrios.json', 'datos/niveles.json'):
     print(f, os.path.getsize(O + '/' + f) // 1024, 'KB')
 print(round(time.time() - t0), 's')

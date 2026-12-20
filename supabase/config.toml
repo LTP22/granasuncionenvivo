@@ -1,0 +1,6 @@
+# Lo mínimo para publicar el servicio de reportes con la herramienta de Supabase. Ver reportes/README.md
+project_id = "granasuncionenvivo"
+
+# El mapa manda los reportes sin cuenta ni llave: el servicio comprueba todo por su cuenta
+[functions.reportes]
+verify_jwt = false
