@@ -203,7 +203,7 @@ def igualar(datos, d):
 
 
 def foto(cual, datos, salida, q, z=15, solo=None):
-    d, sal, recta = datos + '/wpm', f'{salida}/capas/foto-{cual}', None
+    d, sal, recta = datos + '/wpm', f'{salida}/inundaciones/capas/foto-{cual}', None
     bajar(d)
     if cual == 'antes':
         recta = {str(k): v for k, v in calibrar(d, np.load(datos + '/s1/s2_20261113.npy', mmap_mode='r')).items()}

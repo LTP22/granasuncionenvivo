@@ -21,7 +21,7 @@ jobs:
 
       - name: Leer el nivel en SIAGUAPY
         id: nivel
-        run: python3 calculo/actualizar_nivel.py
+        run: python3 calculo/inundaciones/actualizar_nivel.py
 
       - name: Guardar el dato y publicar la página
         if: always() && steps.nivel.outputs.mensaje
@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "$AUTOR"
           git config user.email "$CORREO"
-          git add datos/nivel.js
+          git add inundaciones/datos/nivel.js
           git commit -m "$MENSAJE"
           git pull --rebase
           git push

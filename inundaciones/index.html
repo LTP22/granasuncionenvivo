@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inundaciones · Gran Asunción en Vivo</title>
+<meta name="description" content="Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, diciembre de 2026. Subí o bajá el río y mirá hasta dónde llegaría el agua.">
+<meta property="og:title" content="Inundaciones · Gran Asunción en Vivo">
+<meta property="og:description" content="Mapa interactivo de la crecida del río Paraguay en Asunción y alrededores, diciembre de 2026. Subí o bajá el río y mirá hasta dónde llegaría el agua.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f9f'/%3E%3Cpath d='M5 13c4-5 7-5 11 0s7 5 11 0M5 21c4-5 7-5 11 0s7 5 11 0' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#f2f1ed">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#171d21">
+<script>try{const t=localStorage.getItem("tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
+<link rel="stylesheet" href="../comun/base.css?v=22">
+<link rel="stylesheet" href="estilo.css?v=22">
+</head>
+<body>
+<!-- Apartados: la barra va arriba en la computadora y abajo en el teléfono -->
+<nav id="nav" aria-label="Apartados">
+  <a id="marca" href="#mapa" data-ap="mapa"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6f9f"/><path d="M5 13c4-5 7-5 11 0s7 5 11 0M5 21c4-5 7-5 11 0s7 5 11 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Gran Asunción en Vivo</a>
+  <ul>
+    <li><a href="#mapa" data-ap="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13"/></svg>Mapa</a></li>
+    <li><a href="#novedades" data-ap="novedades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/></svg>Novedades</a></li>
+    <li><a href="#graficos" data-ap="graficos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7.5 15.5l4-4.5 3 2.5 5-6.5"/></svg>Gráficos</a></li>
+    <li><a href="#barrios" data-ap="barrios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 9 6.5l5.5 5M5 10.5V19h8v-8.5M13 8.5l3-2.5 4.5 4M19 9v10h-3M8 19v-4h2v4"/></svg>Barrios</a></li>
+    <li><a href="#emergencias" data-ap="emergencias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4.5-2 1.5a11 11 0 0 0 5 5l1.5-2 4.5 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 6a2 2 0 0 1 2-2"/></svg>Emergencias</a></li>
+  </ul>
+</nav>
+<button type="button" id="bRep" aria-expanded="false" aria-controls="reportar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11M12 7.5v5M9.5 10h5"/></svg>Reportar</button>
+
+<div id="mapa" aria-label="Mapa de la inundación"></div>
+<p id="carga" role="status">Cargando el mapa…</p>
+
+<!-- En el teléfono el buscador va arriba del mapa y la regla, dentro de la hoja: los mueve inicio.js -->
+<div id="panel">
+  <button id="asa" type="button" aria-expanded="false" aria-controls="resto"><span class="oculto">Ver más o menos detalles</span></button>
+  <header id="cabeza">
+    <h1><small>Gran Asunción en Vivo</small>Inundaciones</h1>
+    <div id="busca">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+      <label class="oculto" for="q">Buscar un barrio, una calle o un refugio</label>
+      <input id="q" type="search" placeholder="Buscar barrio, calle o refugio" autocomplete="off" autocorrect="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="res">
+      <ul id="res" role="listbox" hidden></ul>
+    </div>
+  </header>
+
+  <section id="lectura" aria-live="polite">
+    <p id="cuando">El río está en</p>
+    <p id="nivel">&nbsp;</p>
+    <p id="estado"></p>
+    <p id="breve"></p>
+    <button id="volver" type="button" hidden>Volver</button>
+  </section>
+
+  <div id="resto">
+    <div id="presets" role="group" aria-label="Niveles de referencia">
+      <button type="button" id="pHoy">Hoy</button>
+      <button type="button" id="pPrev">Previsto</button>
+      <button type="button" data-n="9.01">Récord 1983</button>
+      <button type="button" id="pNormal">Normal</button>
+      <button type="button" id="play">Ver día a día</button>
+      <button type="button" id="bHist" aria-expanded="false" aria-controls="historia">Crecidas históricas</button>
+    </div>
+    <button type="button" id="bGra" class="fila-ir" data-ap="graficos"><span><b id="sRio"></b><small>Ver los gráficos del río</small></span><svg id="chispa" aria-hidden="true"></svg></button>
+    <p id="pista"><b>¿Y tu casa?</b> Buscá tu barrio o tu calle, o tocala en el mapa, y vas a ver con qué nivel le llegaría el agua.</p>
+
+    <dl id="cifras">
+      <div><dd id="fHog"></dd><dt>hogares alcanzados</dt><p id="dHog"></p></div>
+      <div><dd id="fKm"></dd><dt>km² de tierra bajo agua</dt><p id="dKm"></p></div>
+      <div><dd id="fEd"></dd><dt>casas y edificios</dt><p id="dEd"></p></div>
+    </dl>
+
+    <div id="cuerpo">
+      <ul id="clave" aria-label="Colores del mapa">
+        <li><i class="rio"></i>Río y lagunas de siempre</li>
+        <li><i class="hoy"></i>Inundado, visto por satélite</li>
+        <li><i class="est"></i>Inundado, estimado</li>
+        <li id="claveMas"><i class="mas"></i>Lo que se sumaría al nivel actual</li>
+      </ul>
+
+      <p class="nota"><strong>No es un mapa oficial.</strong> Es una estimación, con un error de alrededor de 1 m. Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología. <button type="button" class="enlace" id="bInfo2" data-ap="proyecto">Cómo se calcula</button></p>
+      <p id="emer"><b>Emergencias</b> <a href="tel:911">911</a> Policía · <a href="tel:132">132</a> Bomberos · <a href="tel:141">141</a> SEME</p>
+    </div>
+  </div>
+</div>
+
+<div id="regla">
+  <div id="marcas" aria-hidden="true"></div>
+  <div id="tabla" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Nivel del río" aria-valuemin="2" aria-valuemax="30" aria-valuenow="2">
+    <svg id="escala" aria-hidden="true"></svg>
+    <div id="llena"></div>
+    <div id="mano"><span id="manoN"></span></div>
+  </div>
+</div>
+
+<!-- Accesos rápidos: MapLibre los ubica junto a sus controles -->
+<div id="botones" class="maplibregl-ctrl maplibregl-ctrl-group">
+  <button type="button" id="bCapas" aria-expanded="false" aria-controls="capas" title="Capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 9 5-9 5-9-5z"/><path d="m4 13 8 4.5 8-4.5"/><path d="m4 16.7 8 4.5 8-4.5"/></svg><span>Capas</span></button>
+  <button type="button" id="bAca" title="Mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle class="lleno" cx="12" cy="12" r="2.4"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg><span class="oculto">Mi ubicación</span></button>
+</div>
+
+<div id="capas" role="dialog" aria-labelledby="capasT" hidden>
+  <div class="tit"><h2 id="capasT">Tipo de mapa</h2><button type="button" id="capasX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <div class="tipos" role="radiogroup" aria-labelledby="capasT">
+    <label><input type="radio" name="fondo" value="" checked><span class="vista"><svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h100v80H0z"/><path class="r" d="M-1 61L-1 45L13 37L20 33L25 28L32 25L39 18L46 13L60 7L70 5L81-1L100-1L94 0L88 5L76 9L63 15L58 16L44 27L30 38L39 37L42 36L44 38L52 32L56 33L58 30L62 33L62 36L69 37L67 41L63 42L58 40L50 46L45 44L37 45L26 41L11 47L3 55z"/><path class="c" d="M53 96L54 88L67 69L73 53M108 63L89 65L81 64L64 60M40 15L21 2L14 0M79 73L81 64L81 45M65 58L81 45L78 39M98 31L81 45M95 49L99 32M80 32L85 25L84 16L86 11M17 81L10 83M58 46L48 47M28 73L23 81M4-2L-15 17M84 110L95 83M102 74L99 70L102 63L103 45M42-4L39 7L36 12M95 83L88 80M54 58L42 49M83 28L92 36M104 38L103 27"/></svg></span><b>Mapa</b><small>Calles</small></label>
+    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=22" alt="" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
+    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=22" alt="" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
+  </div>
+  <h2>Mostrar</h2>
+  <div class="ver">
+    <label>Lugares afectados <input type="checkbox" role="switch" id="cRep" checked></label>
+    <label id="lGen" hidden>Reportes de vecinos <input type="checkbox" role="switch" id="cGen" checked></label>
+    <label>Refugios <input type="checkbox" role="switch" id="cRef"></label>
+    <label>Edificios en 3D <input type="checkbox" role="switch" id="c3d"></label>
+  </div>
+  <h2 id="temaT">Tema</h2>
+  <div class="opciones" role="radiogroup" aria-labelledby="temaT">
+    <label><input type="radio" name="tema" value="" checked><span>Automático</span></label>
+    <label><input type="radio" name="tema" value="light"><span>Claro</span></label>
+    <label><input type="radio" name="tema" value="dark"><span>Oscuro</span></label>
+  </div>
+</div>
+
+<div id="historia" class="tarjeta" role="dialog" aria-labelledby="hAnio" hidden>
+  <div class="tit"><p id="hAnio" aria-live="polite"></p><button type="button" id="hPlay" class="chico">Recorrer</button><button type="button" id="histX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <p id="hDice"></p>
+  <svg id="anios" class="anios" role="slider" tabindex="0" aria-label="Año"></svg>
+  <p class="nota">Máximo de cada año. El mapa muestra hasta dónde llegaría hoy ese nivel: la ciudad de entonces era otra.</p>
+</div>
+
+<div id="info" role="dialog" aria-labelledby="infoT" hidden>
+  <div class="tit"><h2 id="infoT">Sobre este mapa</h2><button type="button" id="infoX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <div id="infoC">
+      <p>Este mapa muestra hasta dónde llega el agua con cada nivel del río. Es gratis, de código abierto y no pertenece a ningún organismo oficial.</p>
+      <a class="github" href="https://github.com/LTP22/granasuncionenvivo" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>Ver el código en GitHub</a>
+      <p id="repInv" hidden>¿Tu cuadra aparece seca y está bajo agua, o al revés? <button type="button" class="enlace" id="bRep2">Reportá cómo está</button>. Es lo que más ayuda a corregir el mapa.</p>
+      <h3>Qué tan al día está</h3>
+      <p>El nivel del río se actualiza solo, todos los días. Las zonas vistas por satélite y los refugios son del 19 de diciembre de 2026; las novedades y los lugares afectados, del 20.</p>
+      <h3>Qué abarca</h3>
+      <p>Asunción, las ciudades vecinas de Central y la orilla de enfrente, en Presidente Hayes: Nanawa, Villa Hayes, José Falcón y Nueva Asunción. El nivel es el del puerto de Asunción, y los hogares alcanzados suman toda esa zona.</p>
+      <details>
+        <summary>Cómo se calcula hasta dónde llega el agua</summary>
+        <p>El nivel del río se actualiza solo, con el dato diario de SIAGUAPY o de Meteorología. La zona inundada se calcula con ese nivel, no con una foto del día: la última pasada del satélite que se usó es del 19 de diciembre. Cuando el río baja, en los bajos el agua suele tardar más en irse.</p>
+        <p>Hasta 8,07 m, la regla sigue agua que se vio de verdad. Se usaron cuatro pasadas de radar Sentinel-1, con el río en 1,92, 2,55, 5,32 y 8,07 m, y dos imágenes ópticas Sentinel-2, con 6,63 y 7,30 m. Entre una y otra, el agua avanza primero por lo más bajo.</p>
+        <p>Entre las casas el satélite no ve el agua, así que ahí se estima con la altura del terreno. Ese ajuste se controló con los barrios que ya reportaron agua y con los refugios ocupados, que tienen que quedar secos.</p>
+        <p>Por encima de 8,07 m todo es estimación: si el río sube 10 cm, se supone que el agua sube 10 cm en toda la zona.</p>
+        <p>De 10 a 30 m los niveles son improbables: el agua se desparramaría por el Chaco mucho antes de subir tanto. Sirven para comparar qué tan alto está cada lugar.</p>
+        <p>En cada barrio, “las primeras casas” son el 5&nbsp;% más bajo.</p>
+        <p>Los hogares son los del censo 2022 de cada barrio, repartidos según los edificios que figuran en OpenStreetMap.</p>
+      </details>
+      <details>
+        <summary>Qué tan confiable es</summary>
+        <p>Para probar el método se lo calibró solo con el río a 5,32 m y se le pidió predecir la inundación del 19 de diciembre, con 8,07 m. Detectó cerca de dos tercios de lo que se inundó, y algo más de la mitad de lo que marcó estaba de verdad inundado. Saltos más cortos, como de 8,07 a 8,75 m, deberían salir mejor, pero no hay con qué comprobarlo todavía.</p>
+        <p>El error de altura ronda 1 m. Sirve para comparar barrios y niveles, no para decidir sobre una casa.</p>
+        <p>No tiene en cuenta la lluvia, los desagües que rebalsan, las bombas ni las defensas. Tampoco la corriente del río.</p>
+        <p>Los hogares alcanzados no son familias evacuadas. Para el 19 de diciembre, con 8,07 m, el cálculo da menos que las 11.056 familias en refugios que informaba el portal municipal.</p>
+        <p><strong>No es un mapa oficial.</strong> Para evacuar o volver, seguí a la Municipalidad, la Secretaría de Emergencia Nacional y Meteorología.</p>
+      </details>
+      <details>
+        <summary>Fuentes</summary>
+        <ul>
+          <li>Nivel del río: <a href="https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php">Meteorología</a> y <a href="https://siaguapy.mades.gov.py/historico-datos/12/asuncion">SIAGUAPY, MADES</a></li>
+          <li>Pronóstico del 17/12, de 8,39 a 9,12 m para el 24/12: <a href="https://www.lanacion.com.py/pais/2026/12/17/meteorologia-anuncio-que-el-rio-paraguay-llegaria-a-875-metros-en-asuncion-para-navidad/">Meteorología, en La Nación</a></li>
+          <li>Nivel normal y crecidas históricas: serie diaria de <a href="https://www.meteorologia.gov.py/nivel-rio/vermas_convencional.php?code=2000086218">Meteorología</a> desde 1904. El normal es el promedio de todos esos años</li>
+          <li>Refugios, al 19/12, y puntos de salud y donación, al 20/12: <a href="https://emergencia.asuncion.gov.py/">Portal Municipal de Emergencia</a></li>
+          <li>Barrios y hogares, censo 2022: <a href="https://portalgeoestad.ine.gov.py/">INE</a></li>
+          <li>Agua y foto de la crecida, del 13/12: contienen datos modificados de Copernicus Sentinel 2026</li>
+          <li>Foto del 6/11: CBERS-4A, de <a href="https://www.gov.br/inpe/">INPE, Brasil</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>, con el color ajustado. El detalle fino de calles y techos secos en la foto de la crecida también sale de esta</li>
+          <li>Altura: Copernicus DEM GLO-30, © DLR y Airbus, provisto por la Unión Europea y la ESA</li>
+          <li>Calles y edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>, con teselas de <a href="https://openfreemap.org/">OpenFreeMap</a> y esquema <a href="https://openmaptiles.org/">OpenMapTiles</a></li>
+          <li>Cada lugar reportado enlaza a su nota</li>
+        </ul>
+      </details>
+      <p class="nota">No pide cuenta ni guarda quién sos. Licencia MIT.</p>
+  </div>
+</div>
+
+<!-- Reportes de vecinos: aparece solo si comun/config.js tiene la dirección del servicio y el servicio está abierto -->
+<div id="reportar" role="dialog" aria-labelledby="repT" hidden>
+  <div class="tit"><h2 id="repT">¿Cómo está tu zona ahora?</h2><button type="button" id="repX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
+  <form id="repC" novalidate>
+    <p class="aclara"><b>Sin datos personales.</b> No pedimos nombre, teléfono ni cuenta, y el lugar se guarda con unos 50 m de margen.</p>
+    <h3>¿Dónde estás?</h3>
+    <div class="fila"><button type="button" id="repAca" class="chico">Usar mi ubicación</button><button type="button" id="repMar" class="chico">Marcar en el mapa</button></div>
+    <p id="repLu" aria-live="polite" hidden></p>
+    <h3 id="repAT">¿Hasta dónde llega el agua?</h3>
+    <div id="repA" role="radiogroup" aria-labelledby="repAT"></div>
+    <h3>Foto</h3>
+    <input type="file" id="repF" accept="image/*" class="oculto">
+    <label for="repF" id="repSub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg><b>Sacar o elegir una foto</b></label>
+    <figure id="repV" hidden>
+      <canvas id="repFoto" aria-label="Tu foto"></canvas>
+      <figcaption>Tocá la foto para tapar caras, chapas y números de casa.</figcaption>
+      <div class="fila"><button type="button" id="repDes" class="chico" disabled>Deshacer</button><label for="repF" class="chico">Cambiar foto</label></div>
+      <label class="tilde"><input type="checkbox" id="repS"><span>La foto es de ahora, no muestra datos personales y acepto que se publique en este mapa.</span></label>
+    </figure>
+    <p id="repE" role="alert" hidden></p>
+    <button type="submit" id="repOk">Enviar para revisar</button>
+    <p class="nota">Para no mostrar información falsa, una persona analiza cada reporte antes de sumarlo al mapa. También se comprueba hace cuánto y a qué distancia se sacó la foto. No te metas al agua para reportar. Si hay peligro, llamá al <a href="tel:911">911</a>.</p>
+  </form>
+</div>
+<div id="marcar" hidden><span>Tocá tu zona en el mapa</span><button type="button" id="marcarX">Cancelar</button></div>
+
+<!-- Apartados a pantalla completa -->
+<main id="datos" tabindex="-1" hidden>
+  <section id="s-novedades" hidden>
+    <div class="par">
+      <div><h2 id="novT"></h2><ul id="novL"></ul></div>
+      <div id="genS" hidden><h2>Reportes de vecinos</h2><p class="nota" id="genD"></p><ul id="genL" class="lista"></ul><button type="button" class="chico" id="bRep3">Reportar cómo está mi zona</button></div>
+    </div>
+    <h2>Lugares afectados</h2>
+    <p class="nota">Según el municipio y los medios. Cada uno enlaza a su fuente.</p>
+    <ul id="lugL"></ul>
+  </section>
+
+  <section id="s-graficos" hidden>
+    <h2>El río Paraguay en Asunción</h2>
+    <dl id="datosRio">
+      <div><dd id="rHoy"></dd><dt id="rHoyT"></dt></div>
+      <div><dd id="rDia"></dd><dt id="rDiaT"></dt></div>
+      <div><dd id="rRec"></dd><dt id="rRecT"></dt></div>
+      <div><dd id="rNor"></dd><dt id="rNorT"></dt></div>
+    </dl>
+    <div>
+      <div class="encab">
+        <p id="serieDice" class="dice" aria-live="polite"></p>
+        <div class="opciones" role="radiogroup" aria-label="Período del gráfico">
+          <label><input type="radio" name="tramo" value="15"><span>15 días</span></label>
+          <label><input type="radio" name="tramo" value="crecida" checked><span>Desde nov.</span></label>
+          <label><input type="radio" name="tramo" value="365"><span>12 meses</span></label>
+        </div>
+      </div>
+      <svg id="serie" role="img"></svg>
+      <div class="pie"><p class="nota">Tocá un día para elegirlo.</p><button type="button" class="chico" data-mapa="dia">Ver ese día en el mapa</button></div>
+    </div>
+    <div class="par ancha">
+      <div>
+        <h3>Máximo de cada año, desde 1904</h3>
+        <p id="h2Dice" class="dice" aria-live="polite"></p>
+        <svg id="anios2" class="anios" role="slider" tabindex="0" aria-label="Año"></svg>
+        <div class="pie"><p class="nota">El mapa muestra hasta dónde llegaría hoy ese nivel: la ciudad de entonces era otra.</p><button type="button" class="chico" data-mapa="anio">Ver ese año en el mapa</button></div>
+      </div>
+      <div id="registro">
+        <h3>Registro diario</h3>
+        <div class="rollo" tabindex="0" role="region" aria-label="Últimos 60 días"><table><thead><tr><th scope="col">Fecha</th><th scope="col">Nivel</th><th scope="col">Cambio</th></tr></thead><tbody></tbody></table></div>
+        <button type="button" id="csv" class="chico">Descargar en CSV</button>
+      </div>
+    </div>
+    <p class="nota">Nivel en el puerto de Asunción, de SIAGUAPY y Meteorología. Normal es el promedio desde 1904.</p>
+  </section>
+
+  <section id="s-barrios" hidden>
+    <h2>Barrios</h2>
+    <p id="barDice" class="dice" aria-live="polite"></p>
+    <div class="filtros">
+      <div id="barNiv" role="group" aria-label="Nivel del río"></div>
+      <label id="barRL"><span class="oculto">Nivel del río</span><input type="range" id="barR" min="2" max="10" step="0.05"></label>
+      <label class="oculto" for="barQ">Filtrar barrios por nombre</label>
+      <input id="barQ" class="campo" type="search" placeholder="Filtrar por barrio o ciudad" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <div class="opciones" role="radiogroup" aria-label="Ordenar">
+        <label><input type="radio" name="orden" value="mas" checked><span>Más hogares</span></label>
+        <label><input type="radio" name="orden" value="antes"><span>Se inundan antes</span></label>
+        <label><input type="radio" name="orden" value="abc"><span>A a Z</span></label>
+      </div>
+    </div>
+    <table id="barT"><thead><tr><th scope="col">Barrio</th><th scope="col">Hogares con agua</th><th scope="col">Parte del barrio</th><th scope="col">Llega a las primeras casas con</th></tr></thead><tbody></tbody></table>
+    <button type="button" id="barMas" class="chico" hidden></button>
+    <p class="nota">Son estimaciones, con un error de alrededor de 1 m. Los hogares con agua no son familias evacuadas. “Las primeras casas” son el 5&nbsp;% más bajo. <button type="button" class="enlace" data-ap="proyecto">Cómo se calcula</button></p>
+  </section>
+
+  <section id="s-emergencias" hidden>
+    <h2>Emergencias</h2>
+    <div class="tels"><a href="tel:911"><b>911</b>Policía</a><a href="tel:132"><b>132</b>Bomberos</a><a href="tel:141"><b>141</b>Ambulancia, SEME</a><a href="tel:+595216273000"><b>(021) 627 3000</b>Municipalidad de Asunción</a></div>
+    <div class="saltos"><button type="button" class="chico" data-a="a-refugios">Refugios</button><button type="button" class="chico" data-a="a-salud">Salud</button><button type="button" class="chico" data-a="a-donar">Donar</button></div>
+    <div class="par">
+      <div id="a-refugios">
+        <h3>Refugios</h3>
+        <p id="refDice"></p>
+        <div class="fila"><label class="oculto" for="refQ">Filtrar refugios por nombre</label><input id="refQ" class="campo" type="search" placeholder="Filtrar por nombre" autocomplete="off" autocorrect="off" enterkeyhint="search"><button type="button" id="refMapa" class="chico"></button></div>
+        <ul id="refL" class="lista"></ul>
+        <button type="button" id="refMas" class="chico" hidden></button>
+        <p class="nota">Solo figuran los de Asunción. Datos al día: <a href="https://emergencia.asuncion.gov.py/" target="_blank" rel="noopener">Portal Municipal de Emergencia</a></p>
+      </div>
+      <div id="a-salud">
+        <h3>Atención de salud</h3>
+        <p>Dispensarios municipales. El portal no publica los horarios.</p>
+        <ul id="salL" class="lista"></ul>
+        <p class="nota"><a href="https://emergencia.asuncion.gov.py/" target="_blank" rel="noopener">Portal Municipal de Emergencia</a>, <span class="ayF"></span></p>
+      </div>
+    </div>
+    <h2 id="a-donar">Donar y ayudar</h2>
+    <div class="par">
+      <div>
+        <h3>Dónde llevar donaciones</h3>
+        <ul id="donL" class="lista"></ul>
+        <p>¿No podés llevarlas? La Municipalidad las retira: <a href="tel:+595982428597">0982 428 597</a> o <a href="tel:+595992548417">0992 548 417</a>.</p>
+      </div>
+      <div>
+        <h3>Qué hace falta</h3>
+        <ul class="puntos">
+          <li>Agua potable, alimentos no perecederos y leche en polvo</li>
+          <li>Ropa, calzados, frazadas, sábanas, pilotines y botas</li>
+          <li>Jabón, champú, pañales, toallas higiénicas y productos de limpieza</li>
+          <li>Chapas, carpas, lonas, puntales, terciadas, herramientas y guantes</li>
+        </ul>
+        <h3>Ser voluntario</h3>
+        <p>ADRA, ASU Limpia, Hábitat para la Humanidad, Pastoral Social y TECHO suman gente para evacuar, cocinar, repartir ayuda y construir viviendas. <a href="https://emergencia.asuncion.gov.py/" target="_blank" rel="noopener">Sumate desde “Cómo Ayudar”, en el portal municipal</a>.</p>
+        <h3>Aportar dinero</h3>
+        <p>La Municipalidad no recibe dinero. Su portal nombra a estas organizaciones. Antes de transferir, confirmá la cuenta con ellas.</p>
+        <ul id="dinL" class="lista"></ul>
+      </div>
+    </div>
+    <p class="nota">Portal Municipal de Emergencia, <span class="ayF"></span>. Los puntos pueden cambiar.</p>
+  </section>
+</main>
+
+<p id="sello" hidden></p>
+<p id="aviso" role="status" hidden></p>
+<div id="cursor" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.js"></script>
+<!-- Los módulos se piden con ?v=N para que el navegador no mezcle versiones: el mapa de importación lo arma herramientas/version.mjs -->
+<script type="importmap">
+{"imports": {
+  "../comun/archivos.js": "../comun/archivos.js?v=22",
+  "../comun/buscador.js": "../comun/buscador.js?v=22",
+  "../comun/config.js": "../comun/config.js?v=22",
+  "../comun/hoja.js": "../comun/hoja.js?v=22",
+  "../comun/mapa.js": "../comun/mapa.js?v=22",
+  "../comun/reportes.js": "../comun/reportes.js?v=22",
+  "../comun/sitio.js": "../comun/sitio.js?v=22",
+  "../comun/util.js": "../comun/util.js?v=22",
+  "./agua.js": "./agua.js?v=22",
+  "./barrios.js": "./barrios.js?v=22",
+  "./datos/ayuda.js": "./datos/ayuda.js?v=22",
+  "./datos/historia.js": "./datos/historia.js?v=22",
+  "./datos/lugares.js": "./datos/lugares.js?v=22",
+  "./emergencias.js": "./emergencias.js?v=22",
+  "./graficos.js": "./graficos.js?v=22",
+  "./panel.js": "./panel.js?v=22",
+  "./rio.js": "./rio.js?v=22",
+  "./vecinos.js": "./vecinos.js?v=22"
+}}
+</script>
+<script type="module" src="inicio.js?v=22"></script>
+</body>
+</html>

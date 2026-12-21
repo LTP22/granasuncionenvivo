@@ -3,7 +3,7 @@
 - Sentinel-1 (radar), Sentinel-2 (foto) y Copernicus DEM GLO-30 (terreno), de Microsoft Planetary Computer
 - Calles y límites, de OpenStreetMap por Overpass
 - Barrios y hogares del censo 2022, del INE
-- Refugios: los toma de datos/lugares.js, que ya está en este repositorio
+- Refugios: los toma de inundaciones/datos/lugares.js, que ya está en este repositorio
 
 Uso: python 01_descargar.py <datos>. Si una parte falla, se puede repetir: no vuelve a bajar lo que ya está.
 """
@@ -110,7 +110,7 @@ def guardar(salida, url, **p):
 
 
 # Refugios, con el formato nombre|familias|latitud|longitud
-lugares = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'datos', 'lugares.js'), encoding='utf-8').read()
+lugares = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'inundaciones', 'datos', 'lugares.js'), encoding='utf-8').read()
 open(f'{D}/ref.txt', 'w', encoding='utf-8', newline='\n').write(re.search(r'const REF=`(.*?)`', lugares, re.S).group(1).strip() + '\n')
 
 for dia, escenas in RADAR.items():

@@ -1,6 +1,10 @@
-# Gran Asunción en Vivo: inundaciones
+# Gran Asunción en Vivo
 
-**Ver el mapa: <https://ltp22.github.io/granasuncionenvivo/>**
+Sitio con información en vivo sobre Asunción y su área metropolitana, ordenado en secciones. La primera es **Inundaciones**; las próximas se suman al lado, cada una en su carpeta.
+
+**Ver el mapa de las inundaciones: <https://ltp22.github.io/granasuncionenvivo/inundaciones/>**
+
+## Inundaciones
 
 Mapa interactivo de la crecida del río Paraguay en Asunción y las ciudades vecinas, en diciembre de 2026. Una regla sube o baja el río, y el mapa muestra hasta dónde llegaría el agua.
 
@@ -37,18 +41,41 @@ Es un sitio estático, sin compilación ni claves. Necesita un servidor web, por
 python -m http.server 8000
 ```
 
-Después entrá a <http://localhost:8000>. La biblioteca del mapa y las letras se bajan de internet.
+Después entrá a <http://localhost:8000>, que lleva a la sección de inundaciones. La biblioteca del mapa y las letras se bajan de internet.
 
 ### Archivos grandes desde jsDelivr
 
 En la página publicada, los archivos grandes que casi no cambian (la capa de niveles, los barrios, las calles, el mapa base y las fotos) salen de [jsDelivr](https://www.jsdelivr.com), que copia este repositorio y los sirve gratis desde cerca de cada visitante. Así GitHub Pages solo entrega la página y lo que cambia todos los días. Si jsDelivr no responde, el mapa usa los archivos de GitHub Pages.
 
-jsDelivr los toma de una etiqueta del repositorio, `datos-1`, que no cambia. Si se rehace el cálculo, hay que crear una etiqueta nueva sobre el commit con los archivos nuevos y poner su nombre en `CDN`, al principio de `mapa.js`:
+jsDelivr los toma de una etiqueta del repositorio, `datos-2`, que no cambia. Si se rehace el cálculo, hay que crear una etiqueta nueva sobre el commit con los archivos nuevos y poner su nombre en `CDN`, en `comun/config.js`:
 
 ```
-git tag datos-2
-git push origin datos-2
+git tag datos-3
+git push origin datos-3
 ```
+
+## Cómo está armado el código
+
+No hay compilación: cada página carga módulos de JavaScript (`import`/`export`) que el navegador lee tal cual. Lo que sirve para más de una sección está en `comun/` y `datos/`; lo de cada sección, en su carpeta.
+
+| Carpeta | Qué tiene |
+|---|---|
+| `comun/` | Lo del sitio: tema claro u oscuro, tarjetas y apartados (`sitio.js`), el mapa base con sus capas, globos y barrios (`mapa.js`), el buscador, la hoja del teléfono, los reportes de vecinos, la carga de archivos desde jsDelivr y el estilo (`base.css`) |
+| `datos/` | Datos que usa todo el sitio: el mapa base, las calles y los contornos de los barrios |
+| `inundaciones/` | La sección: su página, su estilo, sus módulos (`inicio.js` arma todo), sus datos (`datos/`) y sus capas (`capas/`) |
+| `calculo/inundaciones/` | Los programas que calculan los datos de la sección |
+
+Una sección nueva es una carpeta con su `index.html`, que carga `comun/base.css`, su propio estilo y su módulo de entrada. Ese módulo usa lo de `comun/`: `crearMapa`, `iniciarTarjetas`, `iniciarApartados`, `iniciarHoja` e `iniciarReportes`, que reciben lo propio de la sección. Sus reportes de vecinos se habilitan agregándola en `supabase/functions/reportes/secciones.js`.
+
+### La versión de los archivos
+
+Los navegadores guardan los `.js` y los `.css`. Cada página los pide con `?v=N`, y los módulos se piden entre sí a través de un mapa de importación (`<script type="importmap">`) que les agrega ese número. Antes de publicar un cambio en cualquier `.js` o `.css`, se sube la versión y se rehacen los mapas:
+
+```
+node herramientas/version.mjs
+```
+
+`node herramientas/version.mjs --revisar` solo comprueba que los mapas estén al día. El nivel diario del río (`inundaciones/datos/nivel.js`) va sin número, para que llegue apenas cambia.
 
 ## Cómo se calcula
 
@@ -59,7 +86,7 @@ git push origin datos-2
 
 ### Qué tan confiable es
 
-Se calibró el método solo con el río a 5,32 m y se le pidió predecir la inundación de 8,07 m. Detectó el 68 % de lo que se inundó, y el 58 % de lo que marcó estaba de verdad inundado. La prueba está en [`calculo/validar.py`](calculo/validar.py).
+Se calibró el método solo con el río a 5,32 m y se le pidió predecir la inundación de 8,07 m. Detectó el 68 % de lo que se inundó, y el 58 % de lo que marcó estaba de verdad inundado. La prueba está en [`calculo/inundaciones/validar.py`](calculo/inundaciones/validar.py).
 
 No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defensas ni la corriente del río. De 10 a 30 m el agua se desparramaría por el Chaco mucho antes de subir tanto, así que esos niveles solo sirven para comparar qué tan alto está cada lugar.
 
@@ -67,55 +94,58 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 
 | Ruta | Contenido |
 |---|---|
-| `index.html`, `estilo.css`, `mapa.js` | La página |
-| `capas/niveles.png`, `capas/niveles.webp` | Nivel del río con el que se inunda cada punto. La página usa el WebP, que es la misma imagen pero pesa un 25 % menos |
-| `capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
-| `capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros. Donde el suelo estaba seco y sin cambios, suma el detalle de 2 m de la foto del 6 de noviembre |
-| `datos/barrios.json` | Barrios, hogares y parte alcanzada en cada nivel |
-| `datos/niveles.json` | Totales por nivel |
-| `datos/nivel.js` | Nivel diario del río. Se escribe solo |
-| `datos/lugares.js` | Reportes y novedades con su fuente, refugios y último pronóstico |
-| `datos/ayuda.js` | Atención de salud, puntos de donación y organizaciones |
-| `datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
+| `index.html` | Portada. Por ahora lleva a la sección de inundaciones, y los enlaces de antes (`/#barrios`) siguen andando |
+| `inundaciones/index.html`, `inundaciones/estilo.css`, `inundaciones/*.js` | La página de la sección |
+| `inundaciones/capas/niveles.png`, `inundaciones/capas/niveles.webp` | Nivel del río con el que se inunda cada punto. La página usa el WebP, que es la misma imagen pero pesa un 25 % menos |
+| `inundaciones/capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
+| `inundaciones/capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros. Donde el suelo estaba seco y sin cambios, suma el detalle de 2 m de la foto del 6 de noviembre |
+| `datos/barrios.json` | Contornos de los barrios, con sus hogares |
+| `inundaciones/datos/barrios.json` | Parte de cada barrio alcanzada en cada nivel |
+| `inundaciones/datos/niveles.json` | Totales por nivel |
+| `inundaciones/datos/nivel.js` | Nivel diario del río. Se escribe solo |
+| `inundaciones/datos/lugares.js` | Reportes y novedades con su fuente, refugios y último pronóstico |
+| `inundaciones/datos/ayuda.js` | Atención de salud, puntos de donación y organizaciones |
+| `inundaciones/datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
 | `datos/calles.json` | Calles para el buscador |
 | `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
-| `datos/reportes.js`, `supabase/`, `revisar.html`, `reportes/` | Reportes de vecinos: dirección del servicio, su código, la página para revisarlos y una prueba local. [Cómo se revisan y qué se guarda](reportes/README.md) |
-| `calculo/` | Programas que calculan hasta dónde llega el agua |
+| `comun/config.js`, `supabase/`, `revisar.html`, `reportes/` | Reportes de vecinos: dirección del servicio, su código, la página para revisarlos y una prueba local. [Cómo se revisan y qué se guarda](reportes/README.md) |
+| `calculo/inundaciones/` | Programas que calculan hasta dónde llega el agua |
+| `herramientas/version.mjs` | Sube la versión de los archivos y arma los mapas de importación |
 | `.github/workflows/nivel.yml` | Tarea que actualiza el nivel del río |
 
 ## Cómo se actualiza el nivel
 
-Una tarea de GitHub Actions lee la serie de [SIAGUAPY](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) cuatro veces por día, a partir de las 8:23 de Asunción, y la completa con la tabla diaria de [Meteorología](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php), que a veces publica antes. Si hay un dato nuevo y es creíble, lo guarda en `datos/nivel.js` y publica la página. Si ninguna de las dos responde o el valor es raro, queda el dato anterior y la página muestra de qué día es. GitHub avisa por correo cuando pasan 2 días sin un dato nuevo.
+Una tarea de GitHub Actions lee la serie de [SIAGUAPY](https://siaguapy.mades.gov.py/historico-datos/12/asuncion) cuatro veces por día, a partir de las 8:23 de Asunción, y la completa con la tabla diaria de [Meteorología](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php), que a veces publica antes. Si hay un dato nuevo y es creíble, lo guarda en `inundaciones/datos/nivel.js` y publica la página. Si ninguna de las dos responde o el valor es raro, queda el dato anterior y la página muestra de qué día es. GitHub avisa por correo cuando pasan 2 días sin un dato nuevo.
 
-Para forzar una actualización: pestaña *Actions*, *Nivel del río*, *Run workflow*. En tu computadora: `python calculo/actualizar_nivel.py`.
+Para forzar una actualización: pestaña *Actions*, *Nivel del río*, *Run workflow*. En tu computadora: `python calculo/inundaciones/actualizar_nivel.py`.
 
-El pronóstico se carga a mano en `PRONOSTICO`, al final de `datos/lugares.js`, y deja de mostrarse cuando pasa su fecha.
+El pronóstico se carga a mano en `PRONOSTICO`, al final de `inundaciones/datos/lugares.js`, y deja de mostrarse cuando pasa su fecha.
 
 ## Rehacer el cálculo
 
 Hace falta Python 3.10 o más nuevo, unos 4 GB de disco y 8 GB de memoria.
 
 ```
-pip install -r calculo/requirements.txt
-python calculo/01_descargar.py descargas
-python calculo/02_teselas_osm.py descargas
-python calculo/03_filtrar_radar.py descargas 1113
-python calculo/03_filtrar_radar.py descargas 1125
-python calculo/03_filtrar_radar.py descargas 1207
-python calculo/03_filtrar_radar.py descargas 1219
-python calculo/04_agua.py descargas
-python calculo/05_secuencia.py descargas
-python calculo/06_urbano.py descargas
-python calculo/07_nanawa.py descargas
-python calculo/08_edificios.py descargas
-python calculo/09_niveles.py descargas
-python calculo/10_exportar.py descargas . 150
-python calculo/11_empaquetar_teselas.py descargas datos/teselas
-python calculo/12_foto.py descargas .
-python calculo/13_historia.py descargas/historia
+pip install -r calculo/inundaciones/requirements.txt
+python calculo/inundaciones/01_descargar.py descargas
+python calculo/inundaciones/02_teselas_osm.py descargas
+python calculo/inundaciones/03_filtrar_radar.py descargas 1113
+python calculo/inundaciones/03_filtrar_radar.py descargas 1125
+python calculo/inundaciones/03_filtrar_radar.py descargas 1207
+python calculo/inundaciones/03_filtrar_radar.py descargas 1219
+python calculo/inundaciones/04_agua.py descargas
+python calculo/inundaciones/05_secuencia.py descargas
+python calculo/inundaciones/06_urbano.py descargas
+python calculo/inundaciones/07_nanawa.py descargas
+python calculo/inundaciones/08_edificios.py descargas
+python calculo/inundaciones/09_niveles.py descargas
+python calculo/inundaciones/10_exportar.py descargas . 150
+python calculo/inundaciones/11_empaquetar_teselas.py descargas datos/teselas
+python calculo/inundaciones/12_foto.py descargas .
+python calculo/inundaciones/13_historia.py descargas/historia
 ```
 
-El último arma las crecidas históricas. Baja unas 1.300 páginas de Meteorología, de a tres por segundo, y tarda cerca de 8 minutos. Alcanza con correrlo una vez por año.
+`02` y `11` arman el mapa base, que usa todo el sitio. El último arma las crecidas históricas. Baja unas 1.300 páginas de Meteorología, de a tres por segundo, y tarda cerca de 8 minutos. Alcanza con correrlo una vez por año.
 
 OpenStreetMap cambia todos los días, así que el resultado puede variar un poco.
 

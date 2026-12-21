@@ -1,6 +1,6 @@
 // Dónde ayudar y dónde pedir ayuda. Todo sale del Portal Municipal de Emergencia, consultado el 20/12/2026:
 // https://emergencia.asuncion.gov.py/  (botón «Cómo Ayudar»). Los puntos de donación también figuran en ABC Color y La Nación.
-const AYUDA={
+export const AYUDA={
 fecha:'20/12',
 // Nombre, dirección, latitud, longitud
 donar:[

@@ -1,6 +1,6 @@
 // Prueba local del servicio de reportes, sin Supabase ni instalar nada: node reportes/prueba.mjs
 // Corre el mismo código que Supabase, pero guarda todo en memoria. Imita las direcciones de Supabase en http://localhost:8795.
-// Sitio: http://localhost:8794/?reportes=http://localhost:8795 · Revisión: http://localhost:8794/revisar.html?reportes=http://localhost:8795
+// Sitio: http://localhost:8794/inundaciones/?reportes=http://localhost:8795 · Revisión: http://localhost:8794/revisar.html?reportes=http://localhost:8795
 import {createServer} from 'node:http';
 import {crear} from '../supabase/functions/reportes/servicio.js';
 

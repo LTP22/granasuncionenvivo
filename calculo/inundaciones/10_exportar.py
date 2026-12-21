@@ -1,4 +1,5 @@
-"""Escribe lo que lee la página: capas/niveles.png (y su copia en WebP), datos/barrios.json y datos/niveles.json.
+"""Escribe lo que lee la página: inundaciones/capas/niveles.png (y su copia en WebP), inundaciones/datos/niveles.json
+y los barrios: sus contornos, que usa todo el sitio, en datos/barrios.json, y sus cifras por nivel en inundaciones/datos/barrios.json.
 
 niveles.png, en Mercator: R = nivel, 1 + v/25 m; G = 255 visto por satélite, 128 reportado, 0 estimado;
 B = niveles altos, 10 + 140*(v/255)^2 m.
@@ -38,8 +39,8 @@ MF = float(sys.argv[3])
 fb = nd.map_coordinates(F, rc, order=1, mode='nearest')
 Bf = np.round(np.sqrt(np.clip((fb - 10) / (MF - 10), 0, 1)) * 255).astype('u1')
 print('L max', F.max(), 'p50/90/99/99.9', np.percentile(F, [50, 90, 99, 99.9]).round(1))
-im = Image.fromarray(np.dstack([v, G, Bf])); im.save(O + '/capas/niveles.png', optimize=True)
-im.save(O + '/capas/niveles.webp', lossless=True, quality=100, method=6, exact=True)   # la misma imagen, más liviana: es la que usa la página
+im = Image.fromarray(np.dstack([v, G, Bf])); im.save(O + '/inundaciones/capas/niveles.png', optimize=True)
+im.save(O + '/inundaciones/capas/niveles.webp', lossless=True, quality=100, method=6, exact=True)   # la misma imagen, más liviana: es la que usa la página
 bl = np.load(D + 'edif.npy')
 built = np.load(D + 'aux.npz')['built'] & ~hab
 g = json.load(open(B + '/ine/barloc.json', encoding='utf-8'))['features']
@@ -105,7 +106,7 @@ AS = [b for b in bar if b[1].startswith('ASUN')]
 de = lambda l: int(round((l - BAJO) / 0.1))
 print('Asuncion hogares a 7,1 / 8,1:', sum((b[3][de(7.1)] for b in AS)), sum((b[3][de(8.1)] for b in AS)))
 print('mas afectados a 8,1', sorted([(b[3][de(8.1)], b[0], b[1], b[2]) for b in bar], reverse=True)[:16])
-json.dump(out, open(O + '/datos/niveles.json', 'w'), separators=(',', ':'))
+json.dump(out, open(O + '/inundaciones/datos/niveles.json', 'w'), separators=(',', ':'))
 TILDES = {'Tacumbu': 'Tacumbú', 'Botanico': 'Botánico', 'Encarnacion': 'Encarnación', 'Ita': 'Itá', 'Pyta': 'Pytã', 'Maria': 'María', 'Jose': 'José', 'Lopez': 'López', 'Martin': 'Martín', 'Asuncion': 'Asunción', 'Jardin': 'Jardín', 'Concepcion': 'Concepción', 'Rodriguez': 'Rodríguez', 'Diaz': 'Díaz', 'Gonzalez': 'González', 'Ramon': 'Ramón', 'Joaquin': 'Joaquín', 'Fatima': 'Fátima', 'Republica': 'República', 'America': 'América', 'Cristobal': 'Cristóbal', 'Nicolas': 'Nicolás', 'Tomas': 'Tomás', 'Angel': 'Ángel', 'Jesus': 'Jesús', 'Corazon': 'Corazón', 'Fernandez': 'Fernández', 'Perez': 'Pérez', 'Gimenez': 'Giménez', 'Union': 'Unión', 'Caacupe': 'Caacupé', 'Estacion': 'Estación', 'Cañadon': 'Cañadón', 'Nandu': 'Ñandú', 'Benitez': 'Benítez', 'Ñandejara': 'Ñandejára', 'Candido': 'Cándido', 'Petirossi': 'Pettirossi', 'Ines': 'Inés', 'Ypane': 'Ypané', 'Rio': 'Río', 'Agustin': 'Agustín', 'Sebastian': 'Sebastián', 'Andres': 'Andrés', 'Belen': 'Belén', 'Asis': 'Asís', 'Garcia': 'García', 'Ytororo': 'Ytororó', 'Constitucion': 'Constitución', 'Tapua': 'Tapuá', 'Pirayu': 'Pirayú', 'Aviacion': 'Aviación', 'Peron': 'Perón', 'Capiata': 'Capiatá'}
 low = {'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'E'}
 
@@ -119,14 +120,19 @@ def simp(r_):
         if abs(a[0] - o[-1][0]) + abs(a[1] - o[-1][1]) > 0.00012:
             o.append(a)
     return [[round(a[0], 5), round(a[1], 5)] for a in o + [r_[0]]]
-fe = []
+fe, cifras = [], {}
 for i, (a, b_, h, cur, geo, fic, qs) in enumerate(bar):
     ps = [[simp(q[0])] for q in pol(geo) if len(q[0]) > 3]
     ps = [q for q in ps if len(q[0]) > 3]
     if ps:
-        fe.append(dict(type='Feature', id=i, properties=dict(n=' '.join((TILDES.get(p, p) for p in tc(a).split())), d=tc(b_), h=h, **{'c': cur} if cur[-1] > 0 else {}, **{'f': fic} if fic[-1] > 0 else {}, **{'q': qs} if qs else {}), geometry=dict(type='MultiPolygon', coordinates=ps)))
-open(O + '/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{"type":"FeatureCollection","features":[\n' + ',\n'.join((json.dumps(f, ensure_ascii=False, separators=(',', ':')) for f in fe)) + '\n]}\n')
+        fe.append(dict(type='Feature', id=i, properties=dict(n=' '.join((TILDES.get(p, p) for p in tc(a).split())), d=tc(b_), h=h), geometry=dict(type='MultiPolygon', coordinates=ps)))
+        propio = {**({'c': cur} if cur[-1] > 0 else {}), **({'f': fic} if fic[-1] > 0 else {}), **({'q': qs} if qs else {})}
+        if propio:
+            cifras[str(i)] = propio
+linea = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+open(O + '/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{"type":"FeatureCollection","features":[\n' + ',\n'.join((linea(f) for f in fe)) + '\n]}\n')
+open(O + '/inundaciones/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{\n' + ',\n'.join((f'{json.dumps(k)}:{linea(v)}' for k, v in cifras.items())) + '\n}\n')
 import os
-for f in ('capas/niveles.png', 'capas/niveles.webp', 'datos/barrios.json', 'datos/niveles.json'):
+for f in ('inundaciones/capas/niveles.png', 'inundaciones/capas/niveles.webp', 'datos/barrios.json', 'inundaciones/datos/barrios.json', 'inundaciones/datos/niveles.json'):
     print(f, os.path.getsize(O + '/' + f) // 1024, 'KB')
 print(round(time.time() - t0), 's')

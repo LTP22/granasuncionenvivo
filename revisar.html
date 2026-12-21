@@ -22,10 +22,10 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}input{flex:1;min-width:
 <p id="dice" role="status"></p>
 <section id="todo" hidden><h2 id="t1"></h2><div id="lista"></div><h2 id="t2"></h2><div id="ya"></div></section>
 </main>
-<script src="datos/reportes.js"></script>
-<script>
+<script type="module">
+import {SERVICIO} from './comun/config.js?v=22';
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
-const SERVICIO=(location.hostname==='localhost'&&new URLSearchParams(location.search).get('reportes'))||REPORTES,FUNCION=SERVICIO+'/functions/v1/reportes/revision';
+const FUNCION=SERVICIO+'/functions/v1/reportes/revision';
 const pedir=(u,m)=>fetch(FUNCION+u,{method:m||'GET',headers:{'x-clave':clave}});
 const m1=n=>n.toFixed(1).replace('.',',')+' m',metros=(a,b)=>Math.hypot((a.lon-b.lon)*100600,(a.lat-b.lat)*110800);
 const tiempo=m=>m<2?'unos segundos':m<60?Math.round(m)+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' días';
@@ -40,7 +40,7 @@ async function traerBarrios(){
 }
 // Inundaciones: los mismos datos que usa su mapa, a qué nivel se inunda cada punto y el río de hoy
 async function traerNiveles(){
-  const [img,txt]=await Promise.all([fetch('capas/niveles.webp').then(r=>r.blob()),fetch('datos/nivel.js').then(r=>r.text())]);
+  const [img,txt]=await Promise.all([fetch('inundaciones/capas/niveles.webp').then(r=>r.blob()),fetch('inundaciones/datos/nivel.js').then(r=>r.text())]);
   const im=await createImageBitmap(img,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),rio=JSON.parse(txt.match(/"valores":(\[[^\]]*\])/)[1]).filter(x=>x!==null).at(-1);
   const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true});
   const x0=mx(-57.78),y0=my(-25.06),w=mx(-57.42)-x0,h=my(-25.5)-y0;
@@ -93,7 +93,7 @@ function ficha(r){
   d.append(el('b',(s&&s.titulo(r))||'Reporte'),el('small',donde.filter(Boolean).join(' · ')),u,m,f);a.append(img,d);return a;
 }
 async function cargar(){
-  if(!SERVICIO){$('dice').textContent='Los reportes no están conectados: falta la dirección en datos/reportes.js.';return}
+  if(!SERVICIO){$('dice').textContent='Los reportes no están conectados: falta la dirección en comun/config.js.';return}
   $('dice').textContent='Cargando…';
   const x=await pedir('').catch(()=>null);
   if(!x||!x.ok){$('todo').hidden=true;$('entrar').hidden=false;$('dice').textContent=x?(await x.json().catch(()=>({}))).error||'El servicio no respondió.':'Sin conexión.';if(x&&x.status===401)sessionStorage.removeItem('clave');return}

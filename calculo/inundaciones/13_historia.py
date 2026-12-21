@@ -1,11 +1,11 @@
-"""Máximo de cada año y nivel normal del río en Asunción, desde 1904 → datos/historia.js
+"""Máximo de cada año y nivel normal del río en Asunción, desde 1904 → inundaciones/datos/historia.js
 
 La serie diaria de Meteorología (DMH) se ve en casi 3.000 páginas de 15 días. Para no pedirlas todas, baja una
 de cada cuatro y después las vecinas de cada máximo anual, hasta que el máximo queda rodeado de días más bajos.
 El nivel normal es el promedio de la muestra pareja, sin las páginas agregadas. Los años cerrados no cambian:
 basta con correrlo una vez por año.
 
-Uso: python calculo/13_historia.py <carpeta para las páginas>
+Uso: python calculo/inundaciones/13_historia.py <carpeta para las páginas>
 """
 import collections, datetime as dt, glob, json, os, re, statistics, subprocess, sys
 
@@ -47,8 +47,8 @@ muestra = [x for n, v in P.items() if n % 4 == 1 for f, x in v if int(f[:4]) < h
 dias = collections.Counter(f[:4] for v in P.values() for f, _ in v)
 assert all(dias[str(a)] >= 60 for a in range(1904, hoy)), 'hay años casi sin datos'
 H = {'normal': round(statistics.mean(muestra), 2), 'maximos': [[int(a), -x, f[5:]] for a, (x, f) in sorted(M.items()) if int(a) < hoy]}
-open(os.path.join(os.path.dirname(__file__), '..', 'datos', 'historia.js'), 'w', encoding='utf-8', newline='\n').write(
-    '// Nivel normal (promedio) y máximo de cada año en el puerto de Asunción: año, metros y fecha. Los arma calculo/13_historia.py\n'
+open(os.path.join(os.path.dirname(__file__), '..', '..', 'inundaciones', 'datos', 'historia.js'), 'w', encoding='utf-8', newline='\n').write(
+    '// Nivel normal (promedio) y máximo de cada año en el puerto de Asunción: año, metros y fecha. Los arma calculo/inundaciones/13_historia.py\n'
     f'// Fuente: Meteorología (DMH), serie diaria desde 1904. Muestra de {len(muestra)} días\n'
-    f'const HISTORIA = {json.dumps(H, separators=(",", ":"))};\n')
+    f'export const HISTORIA = {json.dumps(H, separators=(",", ":"))};\n')
 print('normal', H['normal'], '·', sorted(H['maximos'], key=lambda m: -m[1])[:6])

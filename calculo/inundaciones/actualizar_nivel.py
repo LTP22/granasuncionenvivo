@@ -1,4 +1,4 @@
-"""Lee el nivel diario del río en Asunción y actualiza datos/nivel.js.
+"""Lee el nivel diario del río en Asunción y actualiza inundaciones/datos/nivel.js.
 
 Usa dos fuentes:
 - SIAGUAPY, del Ministerio del Ambiente, que publica la serie completa para reutilizarla:
@@ -10,7 +10,7 @@ Si las dos tienen el mismo día, vale SIAGUAPY.
 Antes de guardar revisa los datos. Si algo no cierra, deja el archivo como estaba. Solo termina con error
 si hace 2 días o más que no entra un dato nuevo. No necesita instalar nada.
 
-Uso: python calculo/actualizar_nivel.py
+Uso: python calculo/inundaciones/actualizar_nivel.py
 """
 import datetime as dt
 import json
@@ -25,7 +25,7 @@ URL_DMH = 'https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php'
 DESDE = dt.date(2025, 11, 1)         # doce meses antes de la crecida, para el gráfico
 MINIMO, MAXIMO = -2, 11          # m; los extremos registrados son -1,61 y 9,01
 SALTO = 1                        # m por día; en los últimos cinco años no pasó de 0,50
-ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'datos', 'nivel.js')
+ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'inundaciones', 'datos', 'nivel.js')
 
 
 def pedir(url, leer, nombre):
@@ -102,8 +102,8 @@ def escribir(serie):
     d = json.dumps({'desde': base.isoformat(), 'valores': valores}, separators=(',', ':'))
     with open(ARCHIVO, 'w', encoding='utf-8', newline='\n') as f:
         f.write('// Nivel del río en Asunción, un valor por día, en metros (SIAGUAPY, MADES, y Meteorología, DMH).\n'
-                '// Lo escribe calculo/actualizar_nivel.py. No hace falta editarlo a mano.\n'
-                f'const NIVEL={d};\n')
+                '// Lo escribe calculo/inundaciones/actualizar_nivel.py. No hace falta editarlo a mano.\n'
+                f'export const NIVEL={d};\n')
 
 
 def main():

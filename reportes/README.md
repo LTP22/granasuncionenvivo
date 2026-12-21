@@ -41,11 +41,11 @@ Para cuidar el espacio, entran como mucho 150 reportes cada 10 minutos entre tod
 
    `login` abre el navegador para autorizar a tu cuenta. La referencia es lo que va antes de `.supabase.co` en la dirección del proyecto. `--no-verify-jwt` deja que el mapa mande reportes sin cuenta: el servicio comprueba todo por su cuenta.
 4. En *Edge Functions*, *Secrets*, agregá `CLAVE` con la clave para revisar, de 12 caracteres o más. Queda en Supabase, no en el repositorio. Hasta que esté cargada, no se reciben reportes.
-5. Poné la dirección del proyecto, `https://<referencia>.supabase.co`, en [`datos/reportes.js`](../datos/reportes.js).
+5. Poné la dirección del proyecto, `https://<referencia>.supabase.co`, en [`comun/config.js`](../comun/config.js), en lugar de las comillas vacías al final de `SERVICIO`.
 
 El servicio acepta reportes solo desde `https://granasuncionenvivo.online` y `https://ltp22.github.io`. Si el sitio se abre desde otra dirección, cargá en el secreto `ORIGENES` la lista completa, separada por comas.
 
-Para dejar de recibir reportes, vaciá la dirección en `datos/reportes.js` y borrá el secreto `CLAVE`.
+Para dejar de recibir reportes, vaciá la dirección de `SERVICIO` en `comun/config.js` y borrá el secreto `CLAVE`.
 
 ## Revisar
 
@@ -66,7 +66,7 @@ A unos 10 segundos por reporte, 1.000 reportes son casi 3 horas de revisión. Si
 La tabla, los lugares para fotos y la revisión ya sirven para cualquier sección. Para que una nueva reciba reportes:
 
 1. Agregala en [`secciones.js`](../supabase/functions/reportes/secciones.js), con los campos que pregunta y sus valores posibles. Su nombre va en minúsculas y sin acentos, y arma sus direcciones.
-2. En su página, mandá los reportes a `<proyecto>/functions/v1/reportes/<sección>` y leé los autorizados de `<proyecto>/storage/v1/object/public/publico/<sección>/`.
+2. En su módulo de entrada, llamá a `iniciarReportes` de [`comun/reportes.js`](../comun/reportes.js) con el nombre de la sección y cómo se ven sus campos, como hace [`inundaciones/vecinos.js`](../inundaciones/vecinos.js). Eso arma el formulario, manda los reportes a `<proyecto>/functions/v1/reportes/<sección>` y lee los autorizados de `<proyecto>/storage/v1/object/public/publico/<sección>/`.
 3. En [`revisar.html`](../revisar.html), sumala a `SECCIONES`, con cómo se titula un reporte y qué comprobaciones propias tiene. Sin eso se puede revisar igual, con las comunes.
 4. Volvé a publicar el servicio con `npx supabase functions deploy reportes --project-ref <referencia> --no-verify-jwt`.
 
@@ -79,5 +79,5 @@ node reportes/prueba.mjs
 
 [`prueba.mjs`](prueba.mjs) corre el mismo servicio e imita las direcciones de Supabase, pero guarda todo en memoria y lo borra al cerrarse. Con los dos en marcha:
 
-- Mapa: <http://localhost:8794/?reportes=http://localhost:8795>
+- Mapa: <http://localhost:8794/inundaciones/?reportes=http://localhost:8795>
 - Revisión: <http://localhost:8794/revisar.html?reportes=http://localhost:8795>, con la clave de prueba que está en `prueba.mjs`.

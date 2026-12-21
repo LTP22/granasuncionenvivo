@@ -1,7 +1,7 @@
 // Reportes publicados sobre la crecida. Cada uno lleva su fuente y su fecha.
 // Estado: i = inundado o evacuado, c = puente, calle o paso cerrado, r = en riesgo
 const U={abc19:'https://www.abc.com.py/clima/2026/12/19/rio-paraguay-supero-hoy-los-8-metros-de-altura-en-asuncion-y-llega-al-nivel-de-desastre/',hoy15:'https://www.hoy.com.py/nacionales/2026/12/15/asuncion-rio-superaria-los-8-m-a-fin-de-mes-y-suman-35500-desplazados',npy:'https://www.npy.com.py/noticias/nacionales/entre-el-agua-y-la-incertidumbre-mas-de-1-000-familias-abandonan-sus-hogares-en-el-barrio-santa-ana',uh19:'https://www.ultimahora.com/video-el-nino-golpea-a-gancheros-de-cateura-y-la-comuna-da-maxima-prioridad-a-pileta-de-lixiviados',abc15:'https://www.abc.com.py/nacionales/2026/12/15/daminificados-por-crecidas-cierran-la-costanera-de-asuncion-para-exigir-asistencia/',hoy14:'https://www.hoy.com.py/nacionales/2026/12/14/nuevas-oficinas-de-gobierno-afectadas-por-la-crecida-del-rio-paraguay',mun17:'https://www.asuncion.gov.py/dggrrd/soledad-nunez-advierte-que-si-el-rio-paraguay-supera-los-9-metros-la-inundacion-alcanzara-a-barrios-catastrados-de-asuncion',ln18:'https://www.lanacion.com.py/pais/2026/12/18/crecida-del-rio-paraguay-inunda-comedores-y-pescaderias-en-remanso-y-deja-a-familias-sin-asistencia/',ln05:'https://www.lanacion.com.py/pais/2026/12/05/mariano-roque-alonso-asiste-a-30-familias-afectadas-por-la-crecida-del-rio-paraguay/',hoy18:'https://www.hoy.com.py/nacionales/2026/12/18/piquete-cue-bajo-agua-familias-se-refugian-en-las-escuelas',lit:'https://www.ellitoral.com/internacionales/rioparaguay-asuncion-desastre-crecida-sanantonio-arroyoguasu-puentes-precipitaciones-elnino-direcciondemeteorologiaehidrologia-tormentas-rioparana_0_p9oJn1QXzu.html',nac:'https://elnacional.com.py/nacionales/nanawa-quedo-practicamente-agua-evacuaron-95-poblacion-reclaman-ayuda-urgente-n116924',abc16:'https://www.abc.com.py/nacionales/2026/12/16/crecida-del-rio-paraguay-suman-31000-las-familias-afectadas/',rc12:'https://radiocataratas.com/2026/12/12/crecida-record-del-paraguay-mas-de-4-300-familias-evacuadas-y-la-planicie-del-puente-bajo-el-agua/',avz:'https://www.tiktok.com/@radioavizor106/video/7719932766619684117',abc20:'https://www.abc.com.py/nacionales/2026/12/20/rio-paraguay-alcanza-la-costanera-norte-y-analizan-reevacuar-a-familias/',uh20:'https://www.ultimahora.com/crecida-del-rio-paraguay-municipalidad-de-asuncion-no-descarta-cerrar-general-santos-y-costanera-norte',falcon:'https://www.abc.com.py/economia/2026/12/20/cierran-temporalmente-el-paso-fronterizo-puerto-falcon-clorinda-por-inundaciones/',hoy16:'https://www.hoy.com.py/nacionales/2026/12/16/cierran-avenida-frente-a-las-oficinas-de-gobierno-ante-avance-de-la-crecida',adn:'https://www.adndigital.com.py/la-crecida-inundo-el-paseo-costero-de-san-antonio-y-forzo-su-cierre/'};
-const LUGARES=[
+export const LUGARES=[
 ['Costanera Norte y General Santos','Asunción',-25.27060,-57.61290,'i','Acceso anegado. El agua también llegó a casas precarias del refugio de la fracción A3, frente a las “casitas de colores”. El municipio analiza cerrar la zona y mudar a esas familias.','ABC Color, 20/12',U.abc20],
 ['Costanera Norte y Montevideo','Asunción',-25.27650,-57.63880,'i','Acceso anegado.','ABC Color, 20/12',U.abc20],
 ['Costanera Norte, al pie del puente Héroes del Chaco','Asunción',-25.24480,-57.59330,'i','Casas anegadas y agua sobre la Costanera. La Policía corta el paso desde la avenida Artigas.','ABC Color, 20/12',U.abc20],
@@ -27,7 +27,7 @@ const LUGARES=[
 ['Costanera Sur','Asunción',-25.3290,-57.6622,'i','Un video desde un helicóptero muestra agua a los dos lados de la Costanera Sur, cerca del Cerro Lambaré.','Radio Avizor, 16/12',U.avz]];
 
 // Lo más importante del último día: texto, medio y enlace
-const NOVEDADES={fecha:'20/12',lista:[
+export const NOVEDADES={fecha:'20/12',lista:[
 ['El río subió 19 cm y llegó a 8,26 m. En Concepción marcó 9,04, 36 cm más que el sábado.','ABC Color','https://www.abc.com.py/nacionales/2026/12/20/crecida-sigue-imparable-estos-son-niveles-del-rio-paraguay-a-lo-largo-del-pais/'],
 ['El agua alcanzó la Costanera Norte: están anegados los accesos por General Santos, por Montevideo y junto al puente Héroes del Chaco.','ABC Color',U.abc20],
 ['El municipio calcula que el río pasará los 9 m y podría llegar a 9,5. Analiza mudar refugios que quedarían bajo agua.','ABC Color',U.abc20],
@@ -35,7 +35,7 @@ const NOVEDADES={fecha:'20/12',lista:[
 ['El paso Puerto Falcón–Clorinda cierra desde las 0 h del lunes 21/12.','ABC Color',U.falcon]]};
 
 // Refugios del Portal Municipal de Emergencia, al 19/12: nombre|familias|latitud|longitud|aviso, si hay
-const REF=`Cañadón Chaqueño|0|-25.24888|-57.59164
+export const REF=`Cañadón Chaqueño|0|-25.24888|-57.59164
 Ex Copaco|1100|-25.24496|-57.58047
 Autocine|200|-25.27441|-57.61626
 Benito Roggio|300|-25.24904|-57.59169|Está entre los que podrían quedar bajo agua si el río sigue subiendo, según el municipio (ABC Color, 20/12).
@@ -97,7 +97,7 @@ Albergue El Triángulo|33|-25.29549|-57.66021
 Plaza La ANDE|18|-25.28947|-57.66709
 Capecha 1|52|-25.25412|-57.59918`;
 // Los que el portal nombra sin decir dónde están: nombre y familias
-const REFSIN=`La Paz casi Ka'avove'i|29
+export const REFSIN=`La Paz casi Ka'avove'i|29
 Mercado N.º 9, Cemupe|33
 Cañadón Sargento Benítez|18
 Club Oriental|40
@@ -187,4 +187,4 @@ Teniente Lagraña|33
 Tare'yi|122`;
 
 // Último pronóstico oficial. Deja de mostrarse cuando pasa la fecha
-const PRONOSTICO={fecha:'2026-12-24',nivel:8.75,min:8.39,max:9.12,emitido:'17/12'};
+export const PRONOSTICO={fecha:'2026-12-24',nivel:8.75,min:8.39,max:9.12,emitido:'17/12'};
