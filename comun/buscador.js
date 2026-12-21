@@ -8,8 +8,6 @@ import {plegar} from './hoja.js';
 const lugares = [];
 export const sumarAlBuscador = lista => { for (const x of lista) lugares.push({...x, k: llano(x.n)}) };
 export const sumarBarrios = (prioridad = b => b.d === 'Asunción' ? .05 : .4) => sumarAlBuscador(barrios.map(b => ({n: b.n, t: b.d, b, p: prioridad(b)})));
-export const traerCalles = () => json('datos/calles.json');
-export const sumarCalles = calles => sumarAlBuscador(calles.map(c => ({n: c[0], t: 'Calle', c: [c[1], c[2]], p: .5})));
 
 let hallados = [], sel = 0;
 const q = $('q'), res = $('res');
@@ -28,3 +26,12 @@ q.oninput = () => {
 q.onkeydown = e => { if (e.key === 'Enter') elegir(hallados[sel]); else if (e.key === 'Escape') cerrar(); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!hallados.length) return; e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : hallados.length - 1)) % hallados.length; pintar() } };
 res.onpointerdown = e => { const l = e.target.closest('[data-i]'); if (l) { e.preventDefault(); elegir(hallados[+l.dataset.i]) } };
 q.onblur = () => setTimeout(cerrar, 120);
+
+// Las calles (datos/calles.json) se bajan recién cuando alguien va a buscar: casi nadie las usa al abrir la página
+let calles = null;
+export const buscarCalles = () => q.addEventListener('focus', () => {
+  calles ??= json('datos/calles.json').then(c => {
+    sumarAlBuscador(c.map(x => ({n: x[0], t: 'Calle', c: [x[1], x[2]], p: .5})));
+    if (document.activeElement === q) q.oninput();             // si ya estaba escribiendo, se suman a lo que ve
+  }).catch(e => { calles = null; console.warn('No se pudieron traer las calles:', e) });
+});

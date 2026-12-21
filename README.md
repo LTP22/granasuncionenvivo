@@ -47,11 +47,11 @@ Después entrá a <http://localhost:8000>, que lleva a la sección de inundacion
 
 En la página publicada, los archivos grandes que casi no cambian (la capa de niveles, los barrios, las calles, el mapa base y las fotos) salen de [jsDelivr](https://www.jsdelivr.com), que copia este repositorio y los sirve gratis desde cerca de cada visitante. Así GitHub Pages solo entrega la página y lo que cambia todos los días. Si jsDelivr no responde, el mapa usa los archivos de GitHub Pages.
 
-jsDelivr los toma de una etiqueta del repositorio, `datos-2`, que no cambia. Si se rehace el cálculo, hay que crear una etiqueta nueva sobre el commit con los archivos nuevos y poner su nombre en `CDN`, en `comun/config.js`:
+jsDelivr los toma de una etiqueta del repositorio, `datos-3`, que no cambia. Si se rehace el cálculo, hay que crear una etiqueta nueva sobre el commit con los archivos nuevos y poner su nombre en `CDN`, en `comun/config.js`:
 
 ```
-git tag datos-3
-git push origin datos-3
+git tag datos-4
+git push origin datos-4
 ```
 
 ## Cómo está armado el código
@@ -96,18 +96,19 @@ No tiene en cuenta la lluvia, los raudales, los desagües, las bombas, las defen
 |---|---|
 | `index.html` | Portada. Por ahora lleva a la sección de inundaciones, y los enlaces de antes (`/#barrios`) siguen andando |
 | `inundaciones/index.html`, `inundaciones/estilo.css`, `inundaciones/*.js` | La página de la sección |
-| `inundaciones/capas/niveles.png`, `inundaciones/capas/niveles.webp` | Nivel del río con el que se inunda cada punto. La página usa el WebP, que es la misma imagen pero pesa un 25 % menos |
+| `inundaciones/capas/niveles.webp`, `inundaciones/capas/niveles.png` | Nivel del río con el que se inunda cada punto, hasta 11 m, y si el satélite lo vio con agua. La página usa el WebP, que es la misma imagen pero pesa menos |
+| `inundaciones/capas/niveles-altos.webp` | Niveles improbables, de 10 a 30 m, a la mitad de resolución. La página lo baja recién cuando alguien sube el río cerca de 10 m |
 | `inundaciones/capas/foto-antes/` | Foto del 6 de noviembre, de CBERS-4A, con 2 m por píxel, cortada en cuadros |
 | `inundaciones/capas/foto-crecida/` | Foto del 13 de diciembre, de Sentinel-2, con 10 m por píxel, cortada en cuadros. Donde el suelo estaba seco y sin cambios, suma el detalle de 2 m de la foto del 6 de noviembre |
-| `datos/barrios.json` | Contornos de los barrios, con sus hogares |
+| `datos/barrios.json` | Contornos de los barrios, simplificados hasta 2 m y en un formato corto que lee `comun/contornos.js`, con sus hogares |
 | `inundaciones/datos/barrios.json` | Parte de cada barrio alcanzada en cada nivel |
 | `inundaciones/datos/niveles.json` | Totales por nivel |
 | `inundaciones/datos/nivel.js` | Nivel diario del río. Se escribe solo |
 | `inundaciones/datos/lugares.js` | Reportes y novedades con su fuente, refugios y último pronóstico |
 | `inundaciones/datos/ayuda.js` | Atención de salud, puntos de donación y organizaciones |
 | `inundaciones/datos/historia.js` | Nivel normal y máximo de cada año desde 1904 |
-| `datos/calles.json` | Calles para el buscador |
-| `datos/teselas/` | Recorte de OpenStreetMap para el fondo |
+| `datos/calles.json` | Calles para el buscador. Se bajan cuando alguien va a buscar |
+| `datos/teselas/` | Recorte de OpenStreetMap para el fondo, una tesela por archivo (`z/x/y.pbf`, comprimida con gzip), así se baja solo lo que se ve |
 | `comun/config.js`, `supabase/`, `revisar.html`, `reportes/` | Reportes de vecinos: dirección del servicio, su código, la página para revisarlos y una prueba local. [Cómo se revisan y qué se guarda](reportes/README.md) |
 | `calculo/inundaciones/` | Programas que calculan hasta dónde llega el agua |
 | `herramientas/version.mjs` | Sube la versión de los archivos y arma los mapas de importación |
@@ -139,7 +140,7 @@ python calculo/inundaciones/06_urbano.py descargas
 python calculo/inundaciones/07_nanawa.py descargas
 python calculo/inundaciones/08_edificios.py descargas
 python calculo/inundaciones/09_niveles.py descargas
-python calculo/inundaciones/10_exportar.py descargas . 150
+python calculo/inundaciones/10_exportar.py descargas .
 python calculo/inundaciones/11_empaquetar_teselas.py descargas datos/teselas
 python calculo/inundaciones/12_foto.py descargas .
 python calculo/inundaciones/13_historia.py descargas/historia

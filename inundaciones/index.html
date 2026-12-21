@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.min.css">
-<link rel="stylesheet" href="../comun/base.css?v=22">
-<link rel="stylesheet" href="estilo.css?v=22">
+<link rel="stylesheet" href="../comun/base.css?v=23">
+<link rel="stylesheet" href="estilo.css?v=23">
 </head>
 <body>
 <!-- Apartados: la barra va arriba en la computadora y abajo en el teléfono -->
@@ -107,8 +107,8 @@
   <div class="tit"><h2 id="capasT">Tipo de mapa</h2><button type="button" id="capasX" class="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button></div>
   <div class="tipos" role="radiogroup" aria-labelledby="capasT">
     <label><input type="radio" name="fondo" value="" checked><span class="vista"><svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" d="M0 0h100v80H0z"/><path class="r" d="M-1 61L-1 45L13 37L20 33L25 28L32 25L39 18L46 13L60 7L70 5L81-1L100-1L94 0L88 5L76 9L63 15L58 16L44 27L30 38L39 37L42 36L44 38L52 32L56 33L58 30L62 33L62 36L69 37L67 41L63 42L58 40L50 46L45 44L37 45L26 41L11 47L3 55z"/><path class="c" d="M53 96L54 88L67 69L73 53M108 63L89 65L81 64L64 60M40 15L21 2L14 0M79 73L81 64L81 45M65 58L81 45L78 39M98 31L81 45M95 49L99 32M80 32L85 25L84 16L86 11M17 81L10 83M58 46L48 47M28 73L23 81M4-2L-15 17M84 110L95 83M102 74L99 70L102 63L103 45M42-4L39 7L36 12M95 83L88 80M54 58L42 49M83 28L92 36M104 38L103 27"/></svg></span><b>Mapa</b><small>Calles</small></label>
-    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=22" alt="" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
-    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=22" alt="" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
+    <label><input type="radio" name="fondo" value="antes"><span class="vista"><img src="capas/mini-antes.webp?v=23" alt="" loading="lazy" decoding="async" width="300" height="240"></span><b>Antes</b><small>6 de nov.</small></label>
+    <label><input type="radio" name="fondo" value="crecida"><span class="vista"><img src="capas/mini-crecida.webp?v=23" alt="" loading="lazy" decoding="async" width="300" height="240"></span><b>Crecida</b><small>13 de dic.</small></label>
   </div>
   <h2>Mostrar</h2>
   <div class="ver">
@@ -326,26 +326,27 @@
 <!-- Los módulos se piden con ?v=N para que el navegador no mezcle versiones: el mapa de importación lo arma herramientas/version.mjs -->
 <script type="importmap">
 {"imports": {
-  "../comun/archivos.js": "../comun/archivos.js?v=22",
-  "../comun/buscador.js": "../comun/buscador.js?v=22",
-  "../comun/config.js": "../comun/config.js?v=22",
-  "../comun/hoja.js": "../comun/hoja.js?v=22",
-  "../comun/mapa.js": "../comun/mapa.js?v=22",
-  "../comun/reportes.js": "../comun/reportes.js?v=22",
-  "../comun/sitio.js": "../comun/sitio.js?v=22",
-  "../comun/util.js": "../comun/util.js?v=22",
-  "./agua.js": "./agua.js?v=22",
-  "./barrios.js": "./barrios.js?v=22",
-  "./datos/ayuda.js": "./datos/ayuda.js?v=22",
-  "./datos/historia.js": "./datos/historia.js?v=22",
-  "./datos/lugares.js": "./datos/lugares.js?v=22",
-  "./emergencias.js": "./emergencias.js?v=22",
-  "./graficos.js": "./graficos.js?v=22",
-  "./panel.js": "./panel.js?v=22",
-  "./rio.js": "./rio.js?v=22",
-  "./vecinos.js": "./vecinos.js?v=22"
+  "../comun/archivos.js": "../comun/archivos.js?v=23",
+  "../comun/buscador.js": "../comun/buscador.js?v=23",
+  "../comun/config.js": "../comun/config.js?v=23",
+  "../comun/contornos.js": "../comun/contornos.js?v=23",
+  "../comun/hoja.js": "../comun/hoja.js?v=23",
+  "../comun/mapa.js": "../comun/mapa.js?v=23",
+  "../comun/reportes.js": "../comun/reportes.js?v=23",
+  "../comun/sitio.js": "../comun/sitio.js?v=23",
+  "../comun/util.js": "../comun/util.js?v=23",
+  "./agua.js": "./agua.js?v=23",
+  "./barrios.js": "./barrios.js?v=23",
+  "./datos/ayuda.js": "./datos/ayuda.js?v=23",
+  "./datos/historia.js": "./datos/historia.js?v=23",
+  "./datos/lugares.js": "./datos/lugares.js?v=23",
+  "./emergencias.js": "./emergencias.js?v=23",
+  "./graficos.js": "./graficos.js?v=23",
+  "./panel.js": "./panel.js?v=23",
+  "./rio.js": "./rio.js?v=23",
+  "./vecinos.js": "./vecinos.js?v=23"
 }}
 </script>
-<script type="module" src="inicio.js?v=22"></script>
+<script type="module" src="inicio.js?v=23"></script>
 </body>
 </html>

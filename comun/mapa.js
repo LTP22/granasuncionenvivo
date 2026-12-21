@@ -5,6 +5,7 @@ import {$, quieto, chico, esc, avisar} from './util.js';
 import {traer, json, desde, alPerderCdn} from './archivos.js';
 import {oscuro, alCambiarTema, tocoAfuera, ir, alMostrarApartado} from './sitio.js';
 import {hoja, plegar, hojaArriba} from './hoja.js';
+import {leerContornos} from './contornos.js';
 
 export const MARCO = {O: -57.78, E: -57.42, N: -25.06, S: -25.50};   // Gran Asunción: lo que cubren el fondo y los barrios
 const {O, E, N, S} = MARCO;
@@ -17,16 +18,14 @@ const PAL = {
 };
 export let P = PAL[oscuro() ? 'oscuro' : 'claro'];
 
-// ---------- Teselas del mapa base: paquetes JSON propios, en datos/teselas ----------
-const paquetes = {};
-const paquete = n => paquetes[n] ??= traer(`datos/teselas/${n}.json`).then(r => r.ok ? r.json() : []).then(a => new Map(a)).catch(() => { delete paquetes[n]; return new Map() });
+// ---------- Teselas del mapa base: una por archivo, en datos/teselas/z/x/y.pbf, comprimidas con gzip ----------
+// Así se baja solo lo que se ve. Las arma calculo/inundaciones/11_empaquetar_teselas.py
 maplibregl.addProtocol('osm', async ({url}) => {
-  const [z, x, y] = url.slice(6).split('/').map(Number);
-  const p = await paquete(z < 13 ? 'base' : z === 13 ? 'z13' : `z14-${Math.floor(x / 3)}-${Math.floor(y / 3)}`);
-  const b = p.get(`${z}/${x}/${y}`);
-  if (!b) return {data: new ArrayBuffer(0)};
-  const bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0));
-  return {data: await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
+  const r = await traer(`datos/teselas/${url.slice(6)}.pbf`);
+  if (!r.ok) return {data: new ArrayBuffer(0)};
+  const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, Math.min(2, b.byteLength));
+  if (u[0] !== 0x1f || u[1] !== 0x8b) return {data: b};        // llegó ya descomprimida
+  return {data: await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
 });
 
 // ---------- Estilo ----------
@@ -189,7 +188,7 @@ function clic(e) {
 // ---------- Barrios: contornos, nombres y hogares de datos/barrios.json ----------
 export let barrios = [];
 export async function cargarBarrios() {
-  const geo = await json('datos/barrios.json');
+  const geo = leerContornos(await json('datos/barrios.json'));
   barrios = geo.features.map(f => { const g = f.geometry.coordinates, x = g.flatMap(p => p[0].map(a => a[0])), y = g.flatMap(p => p[0].map(a => a[1])); return {id: f.id, n: f.properties.n, d: f.properties.d, h: f.properties.h, g, q: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]} });
   return geo;
 }

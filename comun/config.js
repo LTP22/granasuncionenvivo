@@ -8,4 +8,4 @@ export const SERVICIO = local && new URLSearchParams(location.search).get('repor
 
 // Los archivos grandes que no cambian salen de jsDelivr, que copia este repositorio y los sirve gratis desde cerca de cada visitante.
 // Van fijados a una etiqueta del repositorio: al cambiar alguno hay que crear otra etiqueta y ponerla acá. Si jsDelivr falla, se usan los del sitio
-export const CDN = local ? '' : 'https://cdn.jsdelivr.net/gh/LTP22/granasuncionenvivo@datos-2/';
+export const CDN = local ? '' : 'https://cdn.jsdelivr.net/gh/LTP22/granasuncionenvivo@datos-3/';

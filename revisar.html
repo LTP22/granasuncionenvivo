@@ -23,7 +23,8 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}input{flex:1;min-width:
 <section id="todo" hidden><h2 id="t1"></h2><div id="lista"></div><h2 id="t2"></h2><div id="ya"></div></section>
 </main>
 <script type="module">
-import {SERVICIO} from './comun/config.js?v=22';
+import {SERVICIO} from './comun/config.js?v=23';
+import {leerContornos} from './comun/contornos.js?v=23';
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const FUNCION=SERVICIO+'/functions/v1/reportes/revision';
 const pedir=(u,m)=>fetch(FUNCION+u,{method:m||'GET',headers:{'x-clave':clave}});
@@ -34,7 +35,7 @@ let clave=sessionStorage.getItem('clave')||'',barrio=null,todos=[];const huellas
 
 // En qué barrio cae un punto, con los mismos barrios del sitio
 async function traerBarrios(){
-  const geo=await fetch('datos/barrios.json').then(r=>r.json());
+  const geo=leerContornos(await fetch('datos/barrios.json').then(r=>r.json()));
   const dentro=(p,a)=>{let d=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const [x,y]=a[i],[z,v]=a[j];if(y>p[1]!==v>p[1]&&p[0]<(z-x)*(p[1]-y)/(v-y)+x)d=!d}return d};
   return r=>{const f=geo.features.find(f=>f.geometry.coordinates.some(p=>dentro([r.lon,r.lat],p[0])));return f?f.properties.n+', '+f.properties.d:''};
 }
@@ -44,7 +45,7 @@ async function traerNiveles(){
   const im=await createImageBitmap(img,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),rio=JSON.parse(txt.match(/"valores":(\[[^\]]*\])/)[1]).filter(x=>x!==null).at(-1);
   const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true});
   const x0=mx(-57.78),y0=my(-25.06),w=mx(-57.42)-x0,h=my(-25.5)-y0;
-  return {rio,nivel(r){g.clearRect(0,0,1,1);g.drawImage(im,Math.floor((mx(r.lon)-x0)/w*im.width),Math.floor((my(r.lat)-y0)/h*im.height),1,1,0,0,1,1);const d=g.getImageData(0,0,1,1).data,n=1+d[0]/25;return n<=10?n:10+140*(d[2]/255)**2}};
+  return {rio,nivel(r){g.clearRect(0,0,1,1);g.drawImage(im,Math.floor((mx(r.lon)-x0)/w*im.width),Math.floor((my(r.lat)-y0)/h*im.height),1,1,0,0,1,1);return 1+g.getImageData(0,0,1,1).data[0]/25}};   // por encima de 11 m da 11,2: para comparar con el río alcanza
 }
 const AGUA={seco:'Sin agua',piso:'El agua moja el piso',tobillo:'Agua al tobillo',rodilla:'Agua a la rodilla',cintura:'Agua a la cintura',mas:'Agua por encima de la cintura'};
 
@@ -55,7 +56,7 @@ const SECCIONES={
   inundaciones:{nombre:'Inundaciones',titulo:r=>AGUA[r.datos.agua],igual:(a,b)=>(a.datos.agua==='seco')===(b.datos.agua==='seco'),traer:traerNiveles,
     comprobar(r,mapa,q){
       if(!mapa){q.push(['','No se pudo comparar con el mapa.']);return}
-      const hay=r.datos.agua!=='seco',n=mapa.nivel(r),d=n-mapa.rio,nec=n>10?'un río de unos '+Math.round(n)+' m':'el río en unos '+m1(n);
+      const hay=r.datos.agua!=='seco',n=mapa.nivel(r),d=n-mapa.rio,nec=n>10?'un río de más de 10 m':'el río en unos '+m1(n);
       if(n<1.9)q.push(['ojo','El lugar marcado es el propio río o una laguna.']);
       else if(Math.abs(d)<=1)q.push([hay===d<=0?'bien':'','Es zona de borde: el mapa calcula que se inunda con '+nec+', y hoy está en '+m1(mapa.rio)+'.']);
       else if(hay===d<0)q.push(['bien','Coincide con el mapa, que lo calcula '+(hay?'con agua':'seco')+'.']);

@@ -1,8 +1,9 @@
-"""Recorta las teselas a las capas que usa el mapa y las empaqueta en JSON.
+"""Recorta las teselas a las capas que usa el mapa y guarda cada una en <carpeta>/z/x/y.pbf, comprimida con gzip.
+Así la página baja solo las que se ven (ver comun/mapa.js).
 
 Uso: python 11_empaquetar_teselas.py <datos> <carpeta del sitio>/datos/teselas
 """
-import sys, pickle, gzip, base64, json, collections, math
+import sys, os, pickle, gzip, collections
 D, O = (sys.argv[1], sys.argv[2])
 T = pickle.load(open(D + '/ofm/t.pkl', 'rb'))
 KEEP = {'water': {'class'}, 'waterway': {'class', 'name'}, 'water_name': {'class', 'name'}, 'landcover': {'class'}, 'landuse': {'class'}, 'transportation': {'class', 'brunnel', 'ramp'}, 'building': {'render_height'}, 'transportation_name': {'class', 'name'}, 'place': {'class', 'name', 'rank'}, 'aeroway': {'class'}, 'boundary': {'admin_level'}, 'park': {'class'}}
@@ -99,7 +100,7 @@ def layer(b, z):
         return None
     return (nm, L(3, L(1, nm.encode()) + out + b''.join((L(3, k.encode()) for k in nk)) + b''.join((L(4, v) for v in nv)) + ev(40) + ev(ext) + ev(120) + ev(2)), c)
 sz = collections.Counter()
-packs = collections.defaultdict(list)
+tot = cuantas = 0
 for (z, x, y), b in sorted(T.items()):
     o = b''
     for f, t, v in fs(b):
@@ -109,15 +110,9 @@ for (z, x, y), b in sorted(T.items()):
                 o += r[1]
                 sz[z, r[0]] += len(r[1])
     g = gzip.compress(o, 9, mtime=0)
-    k = 'base' if z < 13 else 'z13' if z == 13 else f'z14-{x // 3}-{y // 3}'
-    packs[k].append(f'["{z}/{x}/{y}","{base64.b64encode(g).decode()}"]')
-import os
-os.makedirs(O, exist_ok=True)
-tot = 0
-for k, r in packs.items():
-    s = '[\n' + ',\n'.join(r) + '\n]\n'
-    open(f'{O}/{k}.json', 'w', newline='\n').write(s)
-    tot += len(s)
-    print(k, len(r), len(s) // 1024, 'KB')
-print('total KB', tot // 1024)
+    os.makedirs(f'{O}/{z}/{x}', exist_ok=True)
+    open(f'{O}/{z}/{x}/{y}.pbf', 'wb').write(g)
+    tot += len(g)
+    cuantas += 1
+print(cuantas, 'teselas,', tot // 1024, 'KB')
 print({k: v // 1024 for k, v in sz.most_common(12)})

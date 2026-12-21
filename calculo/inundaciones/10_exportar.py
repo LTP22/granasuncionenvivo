@@ -1,11 +1,13 @@
-"""Escribe lo que lee la página: inundaciones/capas/niveles.png (y su copia en WebP), inundaciones/datos/niveles.json
+"""Escribe lo que lee la página: la capa de niveles, inundaciones/datos/niveles.json
 y los barrios: sus contornos, que usa todo el sitio, en datos/barrios.json, y sus cifras por nivel en inundaciones/datos/barrios.json.
 
-niveles.png, en Mercator: R = nivel, 1 + v/25 m; G = 255 visto por satélite, 128 reportado, 0 estimado;
-B = niveles altos, 10 + 140*(v/255)^2 m.
+Capa de niveles, en Mercator, partida en dos para que la página baje al abrirse solo lo que usa casi siempre:
+- inundaciones/capas/niveles.webp (y su copia en PNG): R = nivel, 1 + v/25 m, hasta 11,2 m; G = 255 visto por satélite, 128 reportado, 0 estimado.
+- inundaciones/capas/niveles-altos.webp, a la mitad de resolución, en gris: niveles improbables, 10 + v/12,7 m, hasta 30 m, el tope de la regla.
+  255 es más de 30 m. La página la baja recién cuando alguien sube el río por encima de 10 m.
 Los hogares del censo 2022 de cada barrio se reparten según sus edificios.
 
-Uso: python 10_exportar.py <datos> <carpeta del sitio> 150
+Uso: python 10_exportar.py <datos> <carpeta del sitio>
 """
 import sys, json, math, pickle, gzip, collections, re, time, numpy as np
 from scipy import ndimage as nd
@@ -35,12 +37,12 @@ v = np.clip(np.round((R - 1) * 25), 0, 255).astype('u1')
 k = np.where(now, 255, 0).astype('f4')
 k[nan] = 128
 G = nd.map_coordinates(k, rc, order=0, mode='nearest').astype('u1')
-MF = float(sys.argv[3])
-fb = nd.map_coordinates(F, rc, order=1, mode='nearest')
-Bf = np.round(np.sqrt(np.clip((fb - 10) / (MF - 10), 0, 1)) * 255).astype('u1')
+fb = nd.map_coordinates(F, rc, order=1, mode='nearest').reshape(Hh // 2, 2, Ww // 2, 2).mean(axis=(1, 3))
+alto = np.clip(np.round((fb - 10) * 12.7), 0, 255).astype('u1')   # 0 = 10 m o menos · 254 = 30 m · 255 = más
 print('L max', F.max(), 'p50/90/99/99.9', np.percentile(F, [50, 90, 99, 99.9]).round(1))
-im = Image.fromarray(np.dstack([v, G, Bf])); im.save(O + '/inundaciones/capas/niveles.png', optimize=True)
+im = Image.fromarray(np.dstack([v, G, np.zeros_like(v)])); im.save(O + '/inundaciones/capas/niveles.png', optimize=True)
 im.save(O + '/inundaciones/capas/niveles.webp', lossless=True, quality=100, method=6, exact=True)   # la misma imagen, más liviana: es la que usa la página
+Image.fromarray(alto).save(O + '/inundaciones/capas/niveles-altos.webp', lossless=True, quality=100, method=6, exact=True)
 bl = np.load(D + 'edif.npy')
 built = np.load(D + 'aux.npz')['built'] & ~hab
 g = json.load(open(B + '/ine/barloc.json', encoding='utf-8'))['features']
@@ -130,9 +132,61 @@ for i, (a, b_, h, cur, geo, fic, qs) in enumerate(bar):
         if propio:
             cifras[str(i)] = propio
 linea = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
-open(O + '/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{"type":"FeatureCollection","features":[\n' + ',\n'.join((linea(f) for f in fe)) + '\n]}\n')
+
+# Contornos para la página (ver comun/contornos.js): simplificados hasta 2 m y en enteros, en cien milésimas de grado,
+# cada punto como diferencia del anterior. Cada tramo de borde se simplifica una sola vez, así dos barrios vecinos siguen pegados
+TOL, ESC = 2, 100000
+MX, MY = 111320 * math.cos(math.radians(25.28)), 111320          # metros por grado, acá
+
+def dp(pts, tol):
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    pila = [(0, len(pts) - 1)]
+    while pila:
+        a, b = pila.pop()
+        (x1, y1), (x2, y2) = pts[a], pts[b]
+        dx, dy = (x2 - x1) * MX, (y2 - y1) * MY
+        lg = math.hypot(dx, dy)
+        lejos, k = -1, -1
+        for j in range(a + 1, b):
+            px, py = (pts[j][0] - x1) * MX, (pts[j][1] - y1) * MY
+            dd = abs(dx * py - dy * px) / lg if lg else math.hypot(px, py)
+            if dd > lejos:
+                lejos, k = dd, j
+        if lejos > tol:
+            keep[k] = True
+            pila += [(a, k), (k, b)]
+    return [q for q, k in zip(pts, keep) if k]
+usos = collections.defaultdict(set)
+for k, f in enumerate(fe):
+    for q in f['geometry']['coordinates']:
+        for c in q[0]:
+            usos[tuple(c)].add(k)
+tramos = {}
+
+def contorno(anillo):
+    q = [tuple(c) for c in anillo[:-1]]
+    L_ = len(q)
+    fijo = [j for j in range(L_) if usos[q[j]] != usos[q[j - 1]] or usos[q[j]] != usos[q[(j + 1) % L_]]] or [0, L_ // 2]   # donde cambia el vecino
+    r_ = []
+    for a, b in zip(fijo, fijo[1:] + [fijo[0] + L_]):
+        tr = tuple(q[j % L_] for j in range(a, b + 1))
+        if tr[::-1] in tramos:
+            r_ += tramos[tr[::-1]][::-1][:-1]
+        else:
+            r_ += tramos.setdefault(tr, dp(list(tr), TOL))[:-1]
+    if len(set(r_)) < 3:
+        r_ = q
+    o_, x0, y0 = [], 0, 0
+    for x, y in r_:
+        xi, yi = round(x * ESC), round(y * ESC)
+        o_ += [xi - x0, yi - y0]
+        x0, y0 = xi, yi
+    return o_
+bs = [[f['id'], f['properties']['n'], f['properties']['d'], f['properties']['h'], [contorno(q[0]) for q in f['geometry']['coordinates']]] for f in fe]
+open(O + '/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write(f'{{"escala":{ESC},"barrios":[\n' + ',\n'.join((linea(b) for b in bs)) + '\n]}\n')
 open(O + '/inundaciones/datos/barrios.json', 'w', encoding='utf-8', newline='\n').write('{\n' + ',\n'.join((f'{json.dumps(k)}:{linea(v)}' for k, v in cifras.items())) + '\n}\n')
 import os
-for f in ('inundaciones/capas/niveles.png', 'inundaciones/capas/niveles.webp', 'datos/barrios.json', 'inundaciones/datos/barrios.json', 'inundaciones/datos/niveles.json'):
+for f in ('inundaciones/capas/niveles.png', 'inundaciones/capas/niveles.webp', 'inundaciones/capas/niveles-altos.webp', 'datos/barrios.json', 'inundaciones/datos/barrios.json', 'inundaciones/datos/niveles.json'):
     print(f, os.path.getsize(O + '/' + f) // 1024, 'KB')
 print(round(time.time() - t0), 's')
