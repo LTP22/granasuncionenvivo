@@ -1,6 +1,6 @@
 // Prueba local del servicio de reportes, sin Supabase ni instalar nada: node reportes/prueba.mjs
 // Corre el mismo código que Supabase, pero guarda todo en memoria. Imita las direcciones de Supabase en http://localhost:8795.
-// Mapa: http://localhost:8794/?reportes=http://localhost:8795 · Revisión: http://localhost:8794/revisar.html?reportes=http://localhost:8795
+// Sitio: http://localhost:8794/?reportes=http://localhost:8795 · Revisión: http://localhost:8794/revisar.html?reportes=http://localhost:8795
 import {createServer} from 'node:http';
 import {crear} from '../supabase/functions/reportes/servicio.js';
 
@@ -14,11 +14,11 @@ const atender = crear({
     pendientes: async () => ver(r => !r.publicado).length,
     desde: async iso => ver(r => r.fecha > iso).length,
     lista: async iso => ver(r => r.fecha > iso).sort((a, b) => a.publicado - b.publicado || b.fecha.localeCompare(a.fecha)).slice(0, 400),
-    publicados: async iso => ver(r => r.publicado && r.fecha > iso).sort((a, b) => b.fecha.localeCompare(a.fecha)).map(({id, fecha, lat, lon, agua}) => ({id, fecha, lat, lon, agua})),
+    publicados: async (seccion, iso) => ver(r => r.seccion === seccion && r.publicado && r.fecha > iso).sort((a, b) => b.fecha.localeCompare(a.fecha)).map(({id, fecha, lat, lon, datos}) => ({id, fecha, lat, lon, datos})),
     uno: async id => filas.get(id) ?? null,
     publicar: async id => { filas.get(id).publicado = true },
     borrar: async ids => ids.forEach(i => filas.delete(i)),
-    vencidos: async (a, b) => ver(r => r.publicado ? r.fecha < a : r.fecha < b).map(({id, publicado}) => ({id, publicado})),
+    vencidos: async (a, b) => ver(r => r.publicado ? r.fecha < a : r.fecha < b).map(({id, seccion, publicado}) => ({id, seccion, publicado})),
   },
   fotos: {
     subir: async (balde, ruta, bytes, {tipo, cache}) => void archivos.set(`${balde}/${ruta}`, {bytes: Buffer.from(bytes), tipo, cache}),

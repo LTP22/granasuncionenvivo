@@ -24,44 +24,59 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}input{flex:1;min-width:
 </main>
 <script src="datos/reportes.js"></script>
 <script>
-const $=i=>document.getElementById(i),AGUA={seco:'Sin agua',piso:'El agua moja el piso',tobillo:'Agua al tobillo',rodilla:'Agua a la rodilla',cintura:'Agua a la cintura',mas:'Agua por encima de la cintura'};
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
 const SERVICIO=(location.hostname==='localhost'&&new URLSearchParams(location.search).get('reportes'))||REPORTES,FUNCION=SERVICIO+'/functions/v1/reportes/revision';
-let clave=sessionStorage.getItem('clave')||'',mapa=null,todos=[];const huellas=new Map();
 const pedir=(u,m)=>fetch(FUNCION+u,{method:m||'GET',headers:{'x-clave':clave}});
-const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
-const m1=n=>n.toFixed(1).replace('.',',')+' m';
+const m1=n=>n.toFixed(1).replace('.',',')+' m',metros=(a,b)=>Math.hypot((a.lon-b.lon)*100600,(a.lat-b.lat)*110800);
 const tiempo=m=>m<2?'unos segundos':m<60?Math.round(m)+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' días';
+const mx=lo=>(lo+180)/360,my=la=>.5-Math.asinh(Math.tan(la*Math.PI/180))/(2*Math.PI);
+let clave=sessionStorage.getItem('clave')||'',barrio=null,todos=[];const huellas=new Map(),apoyo={};
 
-// Los mismos datos que usa el mapa: a qué nivel se inunda cada punto, el río de hoy y los barrios
-async function traerMapa(){
-  const [img,txt,geo]=await Promise.all([fetch('capas/niveles.webp').then(r=>r.blob()),fetch('datos/nivel.js').then(r=>r.text()),fetch('datos/barrios.json').then(r=>r.json())]);
+// En qué barrio cae un punto, con los mismos barrios del sitio
+async function traerBarrios(){
+  const geo=await fetch('datos/barrios.json').then(r=>r.json());
+  const dentro=(p,a)=>{let d=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const [x,y]=a[i],[z,v]=a[j];if(y>p[1]!==v>p[1]&&p[0]<(z-x)*(p[1]-y)/(v-y)+x)d=!d}return d};
+  return r=>{const f=geo.features.find(f=>f.geometry.coordinates.some(p=>dentro([r.lon,r.lat],p[0])));return f?f.properties.n+', '+f.properties.d:''};
+}
+// Inundaciones: los mismos datos que usa su mapa, a qué nivel se inunda cada punto y el río de hoy
+async function traerNiveles(){
+  const [img,txt]=await Promise.all([fetch('capas/niveles.webp').then(r=>r.blob()),fetch('datos/nivel.js').then(r=>r.text())]);
   const im=await createImageBitmap(img,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),rio=JSON.parse(txt.match(/"valores":(\[[^\]]*\])/)[1]).filter(x=>x!==null).at(-1);
   const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d',{willReadFrequently:true});
-  const mx=lo=>(lo+180)/360,my=la=>.5-Math.asinh(Math.tan(la*Math.PI/180))/(2*Math.PI),x0=mx(-57.78),y0=my(-25.06),w=mx(-57.42)-x0,h=my(-25.5)-y0;
-  const dentro=(p,a)=>{let d=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const [x,y]=a[i],[z,v]=a[j];if(y>p[1]!==v>p[1]&&p[0]<(z-x)*(p[1]-y)/(v-y)+x)d=!d}return d};
-  return {rio,nivel(r){g.clearRect(0,0,1,1);g.drawImage(im,Math.floor((mx(r.lon)-x0)/w*im.width),Math.floor((my(r.lat)-y0)/h*im.height),1,1,0,0,1,1);const d=g.getImageData(0,0,1,1).data,n=1+d[0]/25;return n<=10?n:10+140*(d[2]/255)**2},
-    barrio(r){const f=geo.features.find(f=>f.geometry.coordinates.some(p=>dentro([r.lon,r.lat],p[0])));return f?f.properties.n+', '+f.properties.d:''}};
+  const x0=mx(-57.78),y0=my(-25.06),w=mx(-57.42)-x0,h=my(-25.5)-y0;
+  return {rio,nivel(r){g.clearRect(0,0,1,1);g.drawImage(im,Math.floor((mx(r.lon)-x0)/w*im.width),Math.floor((my(r.lat)-y0)/h*im.height),1,1,0,0,1,1);const d=g.getImageData(0,0,1,1).data,n=1+d[0]/25;return n<=10?n:10+140*(d[2]/255)**2}};
 }
+const AGUA={seco:'Sin agua',piso:'El agua moja el piso',tobillo:'Agua al tobillo',rodilla:'Agua a la rodilla',cintura:'Agua a la cintura',mas:'Agua por encima de la cintura'};
+
+// Lo propio de cada sección que recibe reportes (ver supabase/functions/reportes/secciones.js): su nombre, cómo se titula un reporte,
+// cuándo dos reportes dicen lo mismo, qué datos de la sección hacen falta y qué se compara con ellos.
+// Un reporte de una sección que no está acá se revisa igual, con las comprobaciones comunes
+const SECCIONES={
+  inundaciones:{nombre:'Inundaciones',titulo:r=>AGUA[r.datos.agua],igual:(a,b)=>(a.datos.agua==='seco')===(b.datos.agua==='seco'),traer:traerNiveles,
+    comprobar(r,mapa,q){
+      if(!mapa){q.push(['','No se pudo comparar con el mapa.']);return}
+      const hay=r.datos.agua!=='seco',n=mapa.nivel(r),d=n-mapa.rio,nec=n>10?'un río de unos '+Math.round(n)+' m':'el río en unos '+m1(n);
+      if(n<1.9)q.push(['ojo','El lugar marcado es el propio río o una laguna.']);
+      else if(Math.abs(d)<=1)q.push([hay===d<=0?'bien':'','Es zona de borde: el mapa calcula que se inunda con '+nec+', y hoy está en '+m1(mapa.rio)+'.']);
+      else if(hay===d<0)q.push(['bien','Coincide con el mapa, que lo calcula '+(hay?'con agua':'seco')+'.']);
+      else q.push(['ojo',hay?(n>10?'El río no llega a esta zona: si hay agua, sería un raudal.':'El mapa lo calcula seco: haría falta '+nec+'. También puede ser un raudal.'):'El mapa lo calcula con agua: se inunda con '+nec+'.']);
+    }},
+};
+const seccionDe=r=>Object.hasOwn(SECCIONES,r.seccion)?SECCIONES[r.seccion]:null;
+
 // Huella de 64 puntos: dos fotos casi iguales dan huellas casi iguales
 function huella(im){const c=document.createElement('canvas');c.width=9;c.height=8;const g=c.getContext('2d');g.drawImage(im,0,0,9,8);const d=g.getImageData(0,0,9,8).data,l=i=>d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11,h=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)h.push(l(y*9+x)>l(y*9+x+1));return h}
-const metros=(a,b)=>Math.hypot((a.lon-b.lon)*100600,(a.lat-b.lat)*110800);
 
 function comprobar(r){
-  const q=[],hay=r.agua!=='seco';
+  const q=[],s=seccionDe(r);
   q.push(r.gps?['bien','Usó la ubicación del teléfono.']:['','Marcó el lugar a mano en el mapa.']);
   if(r.tomada===null)q.push(['','La foto no trae la fecha: puede ser una captura o venir de un chat.']);
   else if(r.tomada<-10)q.push(['ojo','La fecha de la foto es posterior al envío.']);
   else q.push(r.tomada<=360?['bien','La foto se sacó '+tiempo(Math.max(0,r.tomada))+' antes de mandarla.']:[r.tomada>1440?'ojo':'','La foto se sacó '+tiempo(r.tomada)+' antes de mandarla.']);
   if(r.lejos!==null)q.push(r.lejos<=500?['bien','La foto se sacó cerca del lugar marcado.']:[r.lejos>1000?'ojo':'','La foto se sacó a '+(r.lejos<1000?r.lejos+' m':(r.lejos/1000).toFixed(1).replace('.',',')+' km')+' del lugar marcado.']);
-  if(mapa){
-    const n=mapa.nivel(r),d=n-mapa.rio,nec=n>10?'un río de unos '+Math.round(n)+' m':'el río en unos '+m1(n);
-    if(n<1.9)q.push(['ojo','El lugar marcado es el propio río o una laguna.']);
-    else if(Math.abs(d)<=1)q.push([hay===d<=0?'bien':'','Es zona de borde: el mapa calcula que se inunda con '+nec+', y hoy está en '+m1(mapa.rio)+'.']);
-    else if(hay===d<0)q.push(['bien','Coincide con el mapa, que lo calcula '+(hay?'con agua':'seco')+'.']);
-    else q.push(['ojo',hay?(n>10?'El río no llega a esta zona: si hay agua, sería un raudal.':'El mapa lo calcula seco: haría falta '+nec+'. También puede ser un raudal.'):'El mapa lo calcula con agua: se inunda con '+nec+'.']);
-  }else q.push(['','No se pudo comparar con el mapa.']);
-  const c=todos.filter(x=>x.id!==r.id&&metros(x,r)<300&&Math.abs(new Date(x.fecha)-new Date(r.fecha))<48*36e5),si=c.filter(x=>(x.agua!=='seco')===hay).length;
-  if(c.length)q.push([si>c.length/2?'bien':'ojo',c.length===1?'Hay otro reporte cerca de las mismas 48 h y dice lo '+(si?'mismo.':'contrario.'):'Cerca y en las mismas 48 h, '+(si||'ninguno')+' de '+c.length+' reportes '+(si>1?'dicen':'dice')+' lo mismo.']);
+  if(s)s.comprobar(r,apoyo[r.seccion],q);
+  const c=todos.filter(x=>x.id!==r.id&&x.seccion===r.seccion&&metros(x,r)<300&&Math.abs(new Date(x.fecha)-new Date(r.fecha))<48*36e5),si=s?c.filter(x=>s.igual(x,r)).length:0;
+  if(s&&c.length)q.push([si>c.length/2?'bien':'ojo',c.length===1?'Hay otro reporte cerca de las mismas 48 h y dice lo '+(si?'mismo.':'contrario.'):'Cerca y en las mismas 48 h, '+(si||'ninguno')+' de '+c.length+' reportes '+(si>1?'dicen':'dice')+' lo mismo.']);
   const h=huellas.get(r.id);if(h)for(const [id,o] of huellas)if(id!==r.id&&h.filter((x,i)=>x!==o[i]).length<=5){q.push(['ojo','La foto es casi igual a la de otro reporte.']);break}
   return q;
 }
@@ -74,7 +89,8 @@ function ficha(r){
   const boton=(t,metodo,pregunta)=>{const b=el('button',t,metodo==='PUT'?'si':'');b.onclick=async()=>{if(pregunta&&!confirm(pregunta))return;b.disabled=true;const x=await pedir('/'+r.id,metodo).catch(()=>null);if(x&&x.ok)cargar();else{b.disabled=false;$('dice').textContent=x?(await x.json().catch(()=>({}))).error||'No se pudo guardar el cambio.':'Sin conexión. Probá de nuevo.'}};f.append(b)};
   if(!r.publicado)boton('Autorizar','PUT');
   boton(r.publicado?'Sacar del mapa y borrar':'Rechazar y borrar','DELETE','¿Borrar este reporte y su foto? No se puede deshacer.');
-  const b=mapa?mapa.barrio(r):'';d.append(el('b',AGUA[r.agua]),el('small',(b?b+' · ':'')+new Date(r.fecha).toLocaleString('es-PY',{dateStyle:'medium',timeStyle:'short'})),u,m,f);a.append(img,d);return a;
+  const s=seccionDe(r),donde=[s?s.nombre:r.seccion,barrio?barrio(r):'',new Date(r.fecha).toLocaleString('es-PY',{dateStyle:'medium',timeStyle:'short'})];
+  d.append(el('b',(s&&s.titulo(r))||'Reporte'),el('small',donde.filter(Boolean).join(' · ')),u,m,f);a.append(img,d);return a;
 }
 async function cargar(){
   if(!SERVICIO){$('dice').textContent='Los reportes no están conectados: falta la dirección en datos/reportes.js.';return}
@@ -82,7 +98,8 @@ async function cargar(){
   const x=await pedir('').catch(()=>null);
   if(!x||!x.ok){$('todo').hidden=true;$('entrar').hidden=false;$('dice').textContent=x?(await x.json().catch(()=>({}))).error||'El servicio no respondió.':'Sin conexión.';if(x&&x.status===401)sessionStorage.removeItem('clave');return}
   sessionStorage.setItem('clave',clave);$('entrar').hidden=true;
-  todos=(await x.json()).reportes;if(!mapa)mapa=await traerMapa().catch(()=>null);
+  todos=(await x.json()).reportes;if(!barrio)barrio=await traerBarrios().catch(()=>null);
+  for(const k of new Set(todos.map(r=>r.seccion))){const s=seccionDe({seccion:k});if(s&&s.traer&&!(k in apoyo))apoyo[k]=await s.traer().catch(()=>null)}   // solo los datos de las secciones con reportes
   $('todo').hidden=false;$('dice').textContent='';
   const p=todos.filter(q=>!q.publicado),y=todos.filter(q=>q.publicado);
   $('t1').textContent=p.length?'Para revisar: '+p.length:'No hay reportes para revisar';$('t2').textContent=y.length?'En el mapa: '+y.length:'';

@@ -54,7 +54,8 @@ let nivel = HOY, dia = null, anio = null, foto = '', resumen = null, barrios = [
 let apartado = '';                                             // el que se está viendo; vacío es el mapa
 // Servicio de reportes de vecinos. En la computadora se puede probar con otro
 const SERVICIO = location.hostname === 'localhost' && new URLSearchParams(location.search).get('reportes') || REPORTES;
-const RECIBE = SERVICIO + '/functions/v1/reportes', PUBLICO = SERVICIO + '/storage/v1/object/public/publico/';   // el servicio y lo ya autorizado
+const SECCION = 'inundaciones';                                // con este nombre guarda el servicio los reportes de esta sección
+const RECIBE = `${SERVICIO}/functions/v1/reportes/${SECCION}`, PUBLICO = `${SERVICIO}/storage/v1/object/public/publico/${SECCION}/`;   // el servicio y lo ya autorizado
 let gente = [], reporta = false, marcando = false, marcar = () => {}, reportarEn = () => {};
 
 // ---------- Tema ----------
@@ -718,7 +719,7 @@ async function traerGente() {
   if (!SERVICIO) return;
   // La lista es un archivo que se rehace al autorizar o borrar: las visitas no tocan el servicio. Antes del primero, el servicio dice si recibe
   const r = await fetch(PUBLICO + 'reportes.json'), d = r.ok ? await r.json() : {...await (await fetch(RECIBE)).json(), reportes: []};
-  ordenar(d.reportes);
+  ordenar(d.reportes.map(({datos, ...r}) => ({...datos, ...r})));   // lo propio de la sección (agua) queda junto al lugar y la fecha
   const gota = (nombre, fondo, dibujo) => {                    // con punta, para no confundirlos con los avisos oficiales
     const k = 3, c = document.createElement('canvas'); c.width = 30 * k; c.height = 34 * k; const g = c.getContext('2d'); g.scale(k, k);
     g.beginPath(); g.arc(15, 14, 11, Math.PI * .8, Math.PI * .2); g.lineTo(15, 31.5); g.closePath(); g.fillStyle = fondo; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.stroke();
@@ -968,7 +969,7 @@ ubicar(); leer(); ruta();
   for (const c of capas()) if (c.type === 'symbol') map.addLayer(c, 'ref');   // los rótulos esperan a su tipografía
   if (!chico.matches) map.easeTo({padding: {left: 300, right: 80, top: 0, bottom: 0}, duration: 0}); else { map.easeTo({padding: {left: 0, right: 0, top: 50, bottom: hoja.baja}, duration: 0}); document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') }
   armado = true; aplicarCapas(); tema();
-  leer(); $('carga').remove(); pendiente?.(); traerGente().catch(() => {});   // si el servicio no responde, el mapa sigue igual
+  leer(); $('carga').remove(); pendiente?.(); traerGente().catch(e => console.warn('No se pudieron traer los reportes de vecinos:', e));   // el mapa sigue igual
 })().catch(e => { console.error(e); $('carga').textContent = 'No se pudieron cargar los datos del mapa. Probá recargar la página.' });
 
 }

@@ -1,4 +1,5 @@
-// Dónde guarda el servicio en Supabase, por su API: la tabla reportes y dos lugares para archivos, pendientes (privado) y publico.
+// Dónde guarda el servicio en Supabase, por su API: la tabla reportes, con los de todas las secciones, y dos lugares para archivos,
+// pendientes (privado) y publico, con una carpeta por sección.
 // La llave secreta solo existe dentro de Supabase y nunca llega al navegador.
 export function supabase(url, llave) {
   const cab = llave.startsWith('sb_') ? {apikey: llave} : {apikey: llave, authorization: `Bearer ${llave}`};   // las llaves nuevas no son JWT
@@ -17,11 +18,11 @@ export function supabase(url, llave) {
       pendientes: () => contar('?publicado=is.false'),
       desde: iso => contar(`?fecha=gt.${iso}`),
       lista: iso => filas(`?select=*&fecha=gt.${iso}&order=publicado.asc,fecha.desc&limit=400`),
-      publicados: iso => filas(`?select=id,fecha,lat,lon,agua&publicado=is.true&fecha=gt.${iso}&order=fecha.desc&limit=1000`),
+      publicados: (seccion, iso) => filas(`?select=id,fecha,lat,lon,datos&seccion=eq.${seccion}&publicado=is.true&fecha=gt.${iso}&order=fecha.desc&limit=1000`),
       uno: async id => (await filas(`?select=*&id=eq.${id}`))[0] ?? null,
       publicar: id => tabla(`?id=eq.${id}`, {method: 'PATCH', headers: cambio, body: JSON.stringify({publicado: true})}),
       borrar: async ids => { if (ids.length) await tabla(`?id=in.(${ids.join(',')})`, {method: 'DELETE', headers: {prefer: 'return=minimal'}}) },
-      vencidos: (a, b) => filas(`?select=id,publicado&or=${encodeURIComponent(`(and(publicado.is.true,fecha.lt.${t(a)}),and(publicado.is.false,fecha.lt.${t(b)}))`)}&limit=500`),
+      vencidos: (a, b) => filas(`?select=id,seccion,publicado&or=${encodeURIComponent(`(and(publicado.is.true,fecha.lt.${t(a)}),and(publicado.is.false,fecha.lt.${t(b)}))`)}&limit=500`),
     },
     fotos: {
       subir: (balde, ruta, bytes, {tipo, cache}) => pedir(`/storage/v1/object/${balde}/${ruta}`, {method: 'POST', headers: {'content-type': tipo, 'cache-control': cache, 'x-upsert': 'true'}, body: bytes}),
